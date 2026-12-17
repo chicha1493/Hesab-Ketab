@@ -322,7 +322,7 @@ const d2g=jdn=>{let j=4*jdn+139361631;j=j+div(div(4*jdn+183187720,146097)*3,4)*4
 const toGreg=(jy,jm,jd)=>{const r=jalCal(jy);return d2g(g2d(r.gy,3,r.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1)};
 function initDW(el,iso){
   const [y0,m0,d0]=jp(iso||lastISO||todayISO()),ty=jp(todayISO())[0];
-  let yo='';for(let i=ty-3;i<=ty+1;i++)yo+=`<option value="${i}">${fn(i)}</option>`;
+  let yo='';for(let i=1400;i<=Math.max(ty+2,1406);i++)yo+=`<option value="${i}">${fn(i)}</option>`;
   el.innerHTML=`<div class="dtop"><button type="button" class="ds" data-s="1">▸ روز بعد</button><button type="button" class="dlab" data-t="1">تاریخ</button><button type="button" class="ds" data-s="-1">روز قبل ◂</button></div><div class="mp" hidden><select class="y" aria-label="سال">${yo}</select><div class="mg">${JM.map((n,i)=>`<button type="button" class="gb" data-m="${i+1}">${n}</button>`).join('')}</div></div><div class="dg"></div><input type="hidden" class="m"><input type="hidden" class="d">`;
   const S=c=>el.querySelector('.'+c),Y=S('y'),M=S('m'),D=S('d'),G=S('dg');
   Y.value=y0;M.value=m0;D.value=d0;
