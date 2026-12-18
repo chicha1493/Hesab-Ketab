@@ -141,7 +141,7 @@ button.ghost{background:none;border:1px solid var(--line);border-radius:10px;pad
   <section class="hero" aria-label="خلاصه">
     <div class="top">
       <h1 id="ttl">مدیریت مالی من</h1>
-      <select id="month" aria-label="ماه" hidden></select><span class="cnt" id="selLbl"></span>
+      <select id="month" aria-label="ماه" hidden></select>
     </div>
     <div class="mpick" id="mpick"></div>
     <div class="cst" id="cst" hidden><span>از</span><select id="cFm" aria-label="از ماه"></select><select id="cFy" aria-label="از سال"></select><span>تا</span><select id="cTm" aria-label="تا ماه"></select><select id="cTy" aria-label="تا سال"></select></div>
@@ -564,7 +564,7 @@ function fillMonths(keep){
 
 function render(){
   const SEL=selInfo(),k=SEL.k,ALL=!SEL.single,kb=SEL.to;
-  $('selLbl').textContent=SEL.label;
+  buildPicker();
   $('balLbl').textContent=SEL.bal;
   const list=tx.filter(t=>inSel(SEL,t.date)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
   const inc=list.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0),exp=list.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);
@@ -757,24 +757,29 @@ $('openF').onsubmit=e=>{
 $('rng').onchange=()=>{$('rngC').hidden=$('rng').value!=='c';render()};
 $('rngC').addEventListener('change',()=>render());
 // ---------- month/year picker ----------
-let pickOpen=null;
+let pickOpen=null,pickMenu=false;
 function buildPicker(){
   const sel=$('month'),cur=sel.value;
+  const ch=(on,att,t)=>`<button type="button" class="mc${on?' on':''}" ${att}>${t}</button>`;
+  if(!pickMenu){
+    const lb=cur==='all'?'کل':selInfo().label;
+    $('mpick').innerHTML='<div class="mline">'+ch(true,'data-t="1"',lb+' ▾')+'</div>';return;
+  }
   const keys=[...sel.querySelectorAll('optgroup option')].map(o=>o.value);
   const years=[...new Set(keys.map(k=>k.split('-')[0]))];
   const PR=[['r2','۲ ماه اخیر'],['r3','۳ ماه اخیر'],['r6','۶ ماه اخیر'],['r12','یک سال اخیر'],['custom','بازه دلخواه']];
-  const ch=(on,att,t)=>`<button type="button" class="mc${on?' on':''}" ${att}>${t}</button>`;
   const ar=o=>pickOpen===o?' ▴':' ▾';
-  let h='<div class="mline">'+ch(cur==='all','data-v="all"','کل')+ch(PR.some(p=>p[0]===cur),'data-o="p"','بازه‌ها'+ar('p'));
-  h+=years.map(y=>ch(cur.indexOf(y+'-')===0,'data-o="'+y+'"',fn(+y)+ar(y))).join('')+'</div>';
+  let h='<div class="mline">'+ch(cur==='all','data-v="all"','کل')+ch(PR.some(p=>p[0]===cur)||pickOpen==='p','data-o="p"','بازه‌ها'+ar('p'));
+  h+=years.map(y=>ch(cur.indexOf(y+'-')===0||pickOpen===y,'data-o="'+y+'"',fn(+y)+ar(y))).join('')+ch(false,'data-t="1"','✕')+'</div>';
   if(pickOpen==='p')h+='<div class="mrow">'+PR.map(p=>ch(cur===p[0],'data-v="'+p[0]+'"',p[1])).join('')+'</div>';
   else if(pickOpen&&years.includes(pickOpen))h+='<div class="mrow">'+keys.filter(k=>k.indexOf(pickOpen+'-')===0).sort().map(k=>ch(cur===k,'data-v="'+k+'"',JM[+k.split('-')[1]-1])).join('')+'</div>';
   $('mpick').innerHTML=h;
 }
 $('mpick').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){pickMenu=!pickMenu;pickOpen=null;buildPicker();return}
   if(b.dataset.o){pickOpen=pickOpen===b.dataset.o?null:b.dataset.o;buildPicker();return}
-  if(b.dataset.v){$('month').value=b.dataset.v;$('month').onchange()}
+  if(b.dataset.v){pickMenu=false;pickOpen=null;$('month').value=b.dataset.v;$('month').onchange()}
 });
 
 // ---------- customers (shop account) ----------
