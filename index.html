@@ -1481,8 +1481,17 @@ const catFor=e=>{
   if(e.k==='in'){const l=C.in;return /حقوق/.test(e.raw)&&l.includes('حقوق')?'حقوق':l.includes('سایر')?'سایر':l[l.length-1]}
   const g=CG.find(x=>x[1].test(e.note)&&C.out.includes(x[0]));return g?g[0]:C.out.includes('سایر')?'سایر':C.out[C.out.length-1];
 };
+const ed=(a,b)=>{const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>{const r=Array(n+1).fill(0);r[0]=i;return r});for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]};
+function fixNames(w){
+  const all=new Set([...people.map(p=>qn(p.n)),...(D.shop.meta.cust||[]).map(c=>qn(c.n))]);
+  [...all].filter(n=>n.length>3).sort((a,b)=>b.length-a.length).forEach(nm=>{
+    const k=nm.split(' ').length,lim=Math.floor(nm.length*.25),t=w.split(' ');
+    for(let i=0;i+k<=t.length;i++){const s=t.slice(i,i+k).join(' ');
+      if(/\d/.test(s)||all.has(s))continue;
+      if(ed(s,nm)<=lim){t.splice(i,k,...nm.split(' '));w=t.join(' ');break}}});
+  return w}
 function parseLine(raw){
-  let w=w2n(qn(raw));if(!w)return null;
+  let w=fixNames(w2n(qn(raw)));if(!w)return null;
   const e={raw:w,a:acct,note:'',person:''},cs=D.shop.meta.cust||[];
   if(/(صفحه|موبایل|همراه|معرف|مانده)/.test(w)||/(?<!\d)09\d{9}(?!\d)/.test(w)){
     e.a='shop';e.k='cnew';e.bad=/بدحساب/.test(w);w=w.replace(/بدحساب/g,' ');e.ph='';e.pg=[];e.ref='';e.old=0;
@@ -1580,7 +1589,7 @@ const fix=s=>{let w=w2n(qn(s));
   w=w.replace(/(?<!\d)\d(?:(?: و | )\d){6,}(?!\d)/g,m=>m.replace(/\D/g,'')).replace(/(^| )(تومن|تومان)(?= |$)/g,' ').replace(/(^| )مشتری جدید(?= |$)/,' ').replace(/^ ?مشتری /,'');
   return w.replace(/\s+/g,' ').trim()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$q('qkMic'),st=$q('qkS'),T=$q('qkT');
-let rec=null,on=false,stream=null,cur='',vText='',tmr=null,fails=0,hold=false,lastFin='';
+let rec=null,on=false,stream=null,cur='',vText='',tmr=null,fails=0,hold=false,lastFin='',sf='',pend='',base=0,rlen=0;
 try{$q('qkC').value=localStorage.getItem('finance-qkmode-v1')||'0'}catch(e){}
 $q('qkC').onchange=()=>{try{localStorage.setItem('finance-qkmode-v1',$q('qkC').value)}catch(e){}};
 const ui=()=>{mic.textContent=on?'⏹ پایان':'🎤 شروع گفتن';mic.classList.toggle('rec',on)};
@@ -1591,16 +1600,17 @@ function put(txt){
   if(i<0){if(v&&!v.endsWith('\n'))v+='\n';i=v.length}else v=v.slice(0,i)+v.slice(i+vText.length);
   T.value=v.slice(0,i)+txt+v.slice(i);vText=txt;reparse();T.scrollTop=T.scrollHeight;
 }
-const endLine=()=>{cur='';vText='';reparse()};
+const endLine=()=>{cur='';vText='';sf='';pend='';base=rlen;reparse()};
 function listen(){
   rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=$q('qkC').value==='1';
-  let fatal=false,pend='';const t0=Date.now();lastFin='';
+  let fatal=false;const t0=Date.now();sf='';pend='';base=0;rlen=0;
   rec.onaudiostart=()=>{st.textContent='🎙 میکروفون فعال شد؛ بگو'};rec.onspeechstart=()=>{st.textContent='🎙 صدا شنیده شد…'};
   rec.onresult=e=>{
-    let it='';
-    for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],tx=r[0].transcript.trim();
-      if(r.isFinal){let x=tx;if(lastFin&&x.length>lastFin.length&&x.startsWith(lastFin+' '))x=x.slice(lastFin.length).trim();lastFin=tx;cur+=' '+x}else it+=' '+tx}
-    pend=it.trim();put(fix((cur+' '+it).trim()));st.textContent='🎙 در حال گوش دادن… (۳ ثانیه مکث = خط بعد)';
+    rlen=e.results.length;let f='',it='';
+    for(let i=base;i<rlen;i++){const r=e.results[i],tx=r[0].transcript.trim();
+      if(r.isFinal){f=f&&tx.startsWith(f)?tx:(f+' '+tx).trim()}else it=(it+' '+tx).trim()}
+    if(it&&f.endsWith(it))it='';
+    sf=f;pend=it;put(fix((cur+' '+sf+' '+pend).trim()));st.textContent='🎙 در حال گوش دادن… (۳ ثانیه مکث = خط بعد)';
     clearTimeout(tmr);tmr=setTimeout(endLine,3000);
   };
   rec.onerror=e=>{
@@ -1609,7 +1619,7 @@ function listen(){
     fatal=true;st.textContent={'not-allowed':'میکروفون مسدود است: در کروم روی علامت کنار آدرس بزن > مجوزها > میکروفون را «اجازه» کن','network':'برای تشخیص گفتار اینترنت لازم است'}[e.error]||'خطا: '+e.error;
   };
   rec.onend=()=>{
-    if(pend){cur+=' '+pend;pend=''}
+    if(sf||pend){cur+=' '+sf+' '+pend;sf='';pend=''}
     fails=Date.now()-t0<600?fails+1:0;
     if(fails>=4&&!fatal){fatal=true;st.textContent='تشخیص گفتار پشت‌سرهم قطع شد؛ دوباره بزن'}
     if(on&&!fatal&&$q('qkC').value!=='2'){setTimeout(()=>{if(on)listen()},80);return}
