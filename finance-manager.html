@@ -243,6 +243,9 @@ html{scroll-behavior:smooth}
 .pgx{background:none;border:0;color:var(--mute);cursor:pointer;padding:0 6px;font-size:1.05rem;line-height:1}
 .cpg{display:flex;gap:8px;margin:6px 0 10px}.cpg input{flex:1;min-width:0}.cpg .ghost{white-space:nowrap}
 #nAllBtn{width:100%;margin:0 0 8px}
+#qkT{width:100%;box-sizing:border-box;min-height:92px;font:inherit;padding:12px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;resize:vertical}
+#qkP .item{align-items:flex-start}#qkP .qs{margin-top:6px;max-width:100%}#qkP .qw{color:#d98a00;font-size:12px;display:block}
+#qkMic.rec{background:#d33;color:#fff}
 </style>
 </head>
 <body>
@@ -265,6 +268,19 @@ html{scroll-behavior:smooth}
       <span><span class="dot" style="background:var(--accent)"></span>موجودی <b id="cash">ثبت نشده</b></span>
     </div>
   </section>
+  <details class="panel sy" id="qkD">
+    <summary><b>ثبت سریع (متنی)</b></summary>
+    <div class="ofm">
+      <button class="primary" id="qkMic" type="button">🎤 شروع گفتن</button>
+      <div class="hint" id="qkS" style="margin:0"></div>
+      <label class="gsep"><input type="checkbox" id="qkA"><span>ثبت خودکار بعد از هر جمله (دست‌آزاد؛ پشت‌سرهم گوش می‌دهد)</span></label>
+      <textarea id="qkT" placeholder="۲۰۰ خودم نوشابه ۲۶ آذر&#10;۴۵۰ مهیار فیلتر ۲۳ دی&#10;ساحل شکر صفحه ۵ و ۴۰۰ و ۵۱۶ موبایل ۰۹۱۲۱۲۳۴۵۶۷"></textarea>
+      <div class="hint" style="margin:0">هر خط یک مورد؛ مبلغ به هزار تومان. تاریخ نگویی، امروز ثبت می‌شود. موقع گفتن اول مبلغ را بگو، مثلاً «دویست خودم نوشابه بیست و شش آذر». مشتری: «نام صفحه … موبایل … معرف … مانده …» یا «نام مشتری ۳۰۰ پرداخت / خرید».</div>
+      <div id="qkP"></div>
+      <div class="hint" id="qkM" style="margin:0"></div>
+      <button class="primary" id="qkGo" type="button" disabled>ثبت</button>
+    </div>
+  </details>
   <details class="panel sy" id="formD">
     <summary><b>ثبت تراکنش</b></summary>
     <form id="f">
@@ -1432,6 +1448,163 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 window.addEventListener('online',()=>sync());
 initDW($('rngA'),(()=>{const d=new Date(Date.now()-90*864e5);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)})());initDW($('rngB'),todayISO());
 applyLabels();initDW($('dw'));initDW($('gDw'));fillCats();fillMonths();render();resetCust();showSync();sync();
+/* ===== ثبت سریع متنی ===== */
+(()=>{
+const qn=s=>nz(s).replace(/\s+/g,' ').trim(),rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const hasW=(w,k)=>new RegExp('(^| )'+rx(k)+'(?= |$)').test(w);
+const cut=(w,k)=>w.replace(new RegExp('(^| )'+rx(k)+'(?= |$)','g'),' ').replace(/\s+/g,' ').trim();
+const anyW=(w,a)=>a.some(k=>hasW(w,k)),cutAll=(w,a)=>a.reduce(cut,w);
+const REC=['دریافت','واریزی','واریز','پس داد','پسداد','برگشت','گرفتم'],PAY=['پرداختی','پرداخت'],INC=['درآمد','حقوق'];
+const CG=[['خوراک',/نوشابه|ناهار|شام|صبحانه|غذا|پیتزا|ساندویچ|میوه|نان|قهوه|چای|بستنی|رستوران|خوراکی/],['حمل‌ونقل',/تاکسی|اسنپ|تپسی|بنزین|مترو|اتوبوس|کرایه/],['قبض‌ها',/قبض|برق|گاز|اینترنت|شارژ/],['سلامت',/دارو|دکتر|ویزیت|درمان/],['تفریح',/سینما|گردش|بازی/]];
+function pDate(w){
+  const t=todayISO(),cy=jp(t)[0],sh=n=>{const d=new Date(t+'T12:00:00');d.setDate(d.getDate()+n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+  const mk=(y,m,d)=>{if(m<1||m>12||d<1||d>31)return null;const g=toGreg(y,m,d);return g.gy+'-'+String(g.gm).padStart(2,'0')+'-'+String(g.gd).padStart(2,'0')};
+  const rm=m=>w.replace(m[0],' ').replace(/\s+/g,' ').trim();
+  for(const [k,n] of [['پریروز',-2],['دیروز',-1],['امروز',0]])if(hasW(w,k))return [sh(n),cut(w,k)];
+  let m=w.match(/(?<!\d)(1[34]\d\d)\s*[\/-]\s*(\d{1,2})\s*[\/-]\s*(\d{1,2})(?!\d)/),r;
+  if(m&&(r=mk(+m[1],+m[2],+m[3])))return [r,rm(m)];
+  for(let i=0;i<12;i++){
+    const M=rx(JM[i]);
+    m=w.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*'+M+'(?:\\s+(1[34]\\d\\d))?(?=\\s|$)'));
+    if(m&&(r=mk(m[2]?+m[2]:cy,i+1,+m[1])))return [r,rm(m)];
+    m=w.match(new RegExp('(?:^|\\s)'+M+'\\s*(\\d{1,2})(?!\\d)'));
+    if(m&&(r=mk(cy,i+1,+m[1])))return [r,rm(m)];
+  }
+  m=w.match(/(?<!\d)(\d{1,2})\s*\/\s*(\d{1,2})(?![\d\/])/);
+  if(m&&(r=mk(cy,+m[2],+m[1])))return [r,rm(m)];
+  return [null,w];
+}
+const catFor=e=>{
+  const C=ACC[acct].cats;
+  if(e.k==='for')return 'خرید';if(e.k==='rec')return 'دریافت';if(e.k==='pay')return 'پرداخت';
+  if(e.k==='in'){const l=C.in;return /حقوق/.test(e.raw)&&l.includes('حقوق')?'حقوق':l.includes('سایر')?'سایر':l[l.length-1]}
+  const g=CG.find(x=>x[1].test(e.note)&&C.out.includes(x[0]));return g?g[0]:C.out.includes('سایر')?'سایر':C.out[C.out.length-1];
+};
+function parseLine(raw){
+  let w=qn(raw);if(!w)return null;
+  const e={raw:w,a:acct,note:'',person:''},cs=D.shop.meta.cust||[];
+  if(/(صفحه|موبایل|همراه|معرف|مانده)/.test(w)||/(?<!\d)09\d{9}(?!\d)/.test(w)){
+    e.a='shop';e.k='cnew';e.bad=/بدحساب/.test(w);w=w.replace(/بدحساب/g,' ');e.ph='';e.pg=[];e.ref='';e.old=0;
+    const pm=w.match(/(?<!\d)(09\d{9})(?!\d)/);if(pm){e.ph=pm[1];w=w.replace(pm[1],' ')}
+    const re=/(صفحه|موبایل|همراه|تلفن|شماره|معرف|مانده)/g,ix=[];let m;while((m=re.exec(w)))ix.push([m.index,m[1]]);
+    e.n=(ix.length?w.slice(0,ix[0][0]):w).replace(/\s+/g,' ').trim();
+    ix.forEach(([i,k],j)=>{const v=w.slice(i+k.length,j+1<ix.length?ix[j+1][0]:w.length).trim(),d=v.replace(/[^\d+]/g,'');
+      if(k==='صفحه'||(k==='شماره'&&d.length<7))e.pg=parsePg(v);
+      else if(k==='معرف')e.ref=v;
+      else if(k==='مانده'){const x=v.match(/\d+(?:\.\d+)?/);e.old=x?+x[0]*(/میلیون/.test(v)?1000:1):0}
+      else if(!e.ph)e.ph=d});
+    if(!e.n)e.err='نام مشتری پیدا نشد';
+    else{const dp=e.pg.length&&cs.find(c=>pgs(c).some(p=>e.pg.includes(p))),dh=e.ph&&cs.find(c=>c.ph===e.ph);
+      e.warn=[dp&&'صفحه قبلاً برای «'+dp.n+'» ثبت شده',dh&&'این شماره قبلاً برای «'+dh.n+'» ثبت شده'].filter(Boolean)}
+    return e;
+  }
+  [e.iso,w]=pDate(w);e.iso=e.iso||todayISO();
+  const am=w.match(/(\d+(?:\.\d+)?)\s*(میلیون|هزار)?/);
+  if(!am){e.err='مبلغ پیدا نشد';return e}
+  e.amt=+am[1]*(am[2]==='میلیون'?1000:1);w=(w.slice(0,am.index)+' '+w.slice(am.index+am[0].length)).replace(/\s+/g,' ').trim();
+  const nw=' '+w+' ',byLen=a=>[...a].sort((x,y)=>y.n.length-x.n.length);
+  const c=byLen(cs).find(c=>nw.includes(' '+qn(c.n)+' '));
+  if(c){e.a='shop';e.cust=c;e.k=anyW(w,[...PAY,...REC])?'cp':'cb';e.note=cutAll(cut(w,qn(c.n)),[...PAY,...REC,'خرید']);
+    e.warn=c.bad&&e.k==='cb'?['«'+c.n+'» بدحساب ثبت شده']:[];return e}
+  const p=byLen(people).find(p=>nw.includes(' '+qn(p.n)+' '));
+  if(p){e.person=p.n;w=cut(w,qn(p.n))}
+  e.k=e.person?(anyW(w,REC)?'rec':anyW(w,PAY)?'pay':'for'):(anyW(w,[...INC,...REC])?'in':'out');
+  e.note=cutAll(cut(w,'خودم'),[...REC,...PAY,...INC,'خرید']);e.cat=catFor(e);return e;
+}
+let items=[];
+const $q=id=>document.getElementById(id);
+const KL=()=>({out:ACC[acct].out,in:ACC[acct].in,for:'خرید برای',rec:'دریافت از',pay:'پرداخت به'});
+function row(e,i){
+  const x=`<button class="x" type="button" data-qx="${i}" aria-label="حذف">×</button>`;
+  if(e.err)return `<div class="item"><div class="t"><b style="color:#d33">⚠ ${e.err}</b><span>${esc(e.raw)}</span></div>${x}</div>`;
+  const wr=(e.warn||[]).map(s=>`<span class="qw">⚠ ${esc(s)}</span>`).join(''),sh=e.a!==acct?' · حساب مغازه':'';
+  if(e.k==='cnew')return `<div class="item"><div class="t"><b>مشتری جدید: ${esc(e.n)}</b><span>${e.pg.length?'صفحه '+e.pg.map(fn).join('، '):'بدون صفحه'}${e.ph?' · '+esc(e.ph):''}${e.ref?' · معرف '+esc(e.ref):''}${e.bad?' · بدحساب':''} · حساب مغازه</span>${wr}</div><div class="amt for">${e.old?fm(e.old):''}</div>${x}</div>`;
+  if(e.cust)return `<div class="item"><div class="t"><b>${esc(e.cust.n)}</b><span>${e.k==='cb'?'خرید':'پرداخت'}${e.note?' · '+esc(e.note):''} · ${faDate(e.iso)} · حساب مغازه</span>${wr}</div><div class="amt ${e.k==='cb'?'for':'in'}">${fm(e.amt)}</div>${x}</div>`;
+  const ps=people.map(p=>p.n);if(e.person&&!ps.includes(e.person))ps.push(e.person);
+  const sel=`<select class="qs" data-qi="${i}"><option value="">خودم</option>${ps.map(n=>`<option${n===e.person?' selected':''}>${esc(n)}</option>`).join('')}<option value="__new">＋ فرد جدید…</option></select>`;
+  return `<div class="item"><div class="t"><b>${KL()[e.k]}${e.person?' '+esc(e.person):''}</b><span>${e.note?esc(e.note)+' · ':''}${e.cat} · ${faDate(e.iso)}</span>${sel}</div><div class="amt ${e.k==='in'||e.k==='rec'?'in':e.k==='out'?'out':'for'}">${fm(e.amt)}</div>${x}</div>`;
+}
+function draw(){
+  $q('qkP').innerHTML=items.map(row).join('');
+  const n=items.filter(e=>!e.err).length;$q('qkGo').disabled=!n;$q('qkGo').textContent=n?'ثبت '+fa(n)+' مورد':'ثبت';
+}
+function reparse(){items=$q('qkT').value.split('\n').map(parseLine).filter(Boolean);$q('qkM').textContent='';draw()}
+$q('qkT').addEventListener('input',reparse);
+$q('qkP').addEventListener('click',e=>{const b=e.target.closest('[data-qx]');if(!b)return;items.splice(+b.dataset.qx,1);draw()});
+$q('qkP').addEventListener('change',e=>{
+  const s=e.target.closest('.qs');if(!s)return;const it=items[+s.dataset.qi];let v=s.value;
+  if(v==='__new'){v=(prompt('نام فرد جدید؟')||'').trim();if(!v){draw();return}}
+  it.person=v;
+  if(v&&(it.k==='out'||it.k==='in'))it.k='for';else if(!v&&['for','rec','pay'].includes(it.k))it.k='out';
+  it.cat=catFor(it);draw();
+});
+const go=()=>{
+  const ok=items.filter(e=>!e.err);if(!ok.length)return;
+  persist();let last=null,sh=0,me=0,k=0;
+  ok.forEach(e=>{
+    if(e.k==='cnew'){const l=D.shop.meta.cust||(D.shop.meta.cust=[]),c={id:cuid(),n:e.n,ph:e.ph,pg:e.pg,ref:e.ref,bad:e.bad,fu:Date.now(),tx:[]};
+      if(e.old)c.tx.push({id:cuid(),t:'b',a:e.old,d:todayISO(),n:'مانده از دفتر',u:Date.now()});l.push(c);sh++}
+    else if(e.cust){e.cust.tx.push({id:cuid(),t:e.k==='cb'?'b':'p',a:e.amt,d:e.iso,n:e.note,u:Date.now()});sh++}
+    else{const T=D[acct];if(e.person&&!T.people.some(p=>p.n===e.person)){T.people.push({n:e.person,g:0});T.meta.pt=Date.now()}
+      T.tx.push({id:Date.now()+(k++),type:e.k,amount:e.amt,cat:e.cat,date:e.iso,note:e.note,person:e.person});last=e.iso;me++}
+  });
+  save();if(last)fillMonths(monthKey(last));render();if(acct==='shop')renderCust();
+  $q('qkT').value='';items=[];draw();
+  $q('qkM').textContent='✓ '+fa(ok.length)+' مورد ثبت شد'+(sh&&acct!=='shop'?' (مشتری‌ها در حساب مغازه)':'');
+};
+$q('qkGo').onclick=go;
+/* ===== ورودی صوتی ===== */
+const NW={};
+'صفر یک دو سه چهار پنج شش هفت هشت نه ده یازده دوازده سیزده چهارده پانزده شانزده هفده هجده نوزده'.split(' ').forEach((k,i)=>NW[k]=i);NW['شیش']=6;
+[['بیست',20],['سی',30],['چهل',40],['پنجاه',50],['شصت',60],['هفتاد',70],['هشتاد',80],['نود',90],['صد',100],['یکصد',100],['دویست',200],['سیصد',300],['چهارصد',400],['پانصد',500],['ششصد',600],['هفتصد',700],['هشتصد',800],['نهصد',900]].forEach(([k,v])=>NW[k]=v);
+const MAG={'هزار':1e3,'میلیون':1e6},cls=v=>v<20?1:v<100?2:3,isN=k=>k in NW||k in MAG;
+function w2n(s){
+  const t=s.split(' '),out=[];let i=0;
+  while(i<t.length){
+    if(!isN(t[i])){out.push(t[i++]);continue}
+    const nums=[],seps=[];let tot=0,sec=0,lc=99,mag=0,has=0,and=0;
+    const flush=()=>{nums.push((tot+sec)/(mag?1000:1));tot=sec=0;lc=99;mag=0;has=0};
+    while(i<t.length){
+      const k=t[i];
+      if(k==='و'&&has&&isN(t[i+1])){and=1;i++;continue}
+      if(k in NW){const v=NW[k],c=cls(v);if(has&&c>=lc){flush();seps.push(and?' و ':' ')}sec+=v;lc=c;has=1;and=0;i++;continue}
+      if(k in MAG){if(!has)sec=1;tot+=sec*MAG[k];sec=0;mag=1;lc=99;has=1;i++;continue}
+      break;
+    }
+    flush();out.push(nums.map((n,j)=>String(+n.toFixed(3))+(j<nums.length-1?seps[j]:'')).join(''));
+  }
+  return out.join(' ');
+}
+const fix=s=>{let w=w2n(qn(s));
+  w=w.replace(/(?<!\d)\d(?:(?: و | )\d){6,}(?!\d)/g,m=>m.replace(/\D/g,'')).replace(/(^| )(تومن|تومان)(?= |$)/g,' ').replace(/(^| )مشتری جدید(?= |$)/,' ').replace(/^ ?مشتری /,'');
+  return w.replace(/\s+/g,' ').trim()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$q('qkMic'),st=$q('qkS'),auto=$q('qkA');
+let rec=null,on=false,idle=0;
+try{auto.checked=localStorage.getItem('finance-qkauto-v1')==='1'}catch(e){}
+auto.onchange=()=>{try{localStorage.setItem('finance-qkauto-v1',auto.checked?'1':'0')}catch(e){}};
+function ui(){mic.textContent=on?'⏹ پایان':'🎤 شروع گفتن';mic.classList.toggle('rec',on)}
+function listen(){
+  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=false;
+  let fin='',fatal=false;
+  rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else it+=r[0].transcript}st.textContent='🎙 '+(fin+it)};
+  rec.onerror=e=>{if(e.error==='no-speech')return;fatal=true;st.textContent={'not-allowed':'میکروفون مسدود است: در کروم روی علامت کنار آدرس بزن > مجوزها > میکروفون را «اجازه» کن','network':'برای تشخیص گفتار اینترنت لازم است'}[e.error]||'خطا: '+e.error};
+  rec.onend=()=>{
+    const t=fix(fin);idle=t?0:idle+1;
+    if(t){const v=$q('qkT').value.trim();$q('qkT').value=(v?v+'\n':'')+t;reparse();st.textContent='✓ '+t;
+      if(auto.checked&&items.length&&items.every(x=>!x.err&&!(x.warn&&x.warn.length)))go();else if(auto.checked)on=false}
+    else if(!fatal)st.textContent='صدایی شنیده نشد';
+    if(on&&auto.checked&&!fatal&&idle<2)listen();else{on=false;ui()}
+  };
+  try{rec.start()}catch(e){on=false;ui()}
+}
+mic.onclick=()=>{
+  if(!SR){st.textContent='این مرورگر تشخیص گفتار ندارد؛ با کروم باز کن';return}
+  if(!window.isSecureContext||location.protocol==='file:'){st.textContent='با این روش باز کردن، میکروفون کار نمی‌کند؛ صفحه را در کروم از آدرس https (گیت‌هاب) باز کن، نه از داخل تلگرام یا فایل';return}
+  if(on){on=false;try{rec.stop()}catch(e){}ui();return}
+  on=true;idle=0;ui();st.textContent='🎙 بگو…';listen();
+};
+if(typeof globalThis!=='undefined')globalThis.__qk={w2n,fix,parseLine};
+})();
 </script>
 </body>
 </html>
