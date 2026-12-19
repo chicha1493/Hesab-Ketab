@@ -1590,7 +1590,7 @@ function put(txt){
 }
 const endLine=()=>{cur='';vText='';reparse()};
 function listen(){
-  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=true;
+  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=false;
   let fatal=false;const t0=Date.now();lastFin='';
   rec.onaudiostart=()=>{st.textContent='🎙 میکروفون فعال شد؛ بگو'};rec.onspeechstart=()=>{st.textContent='🎙 صدا شنیده شد…'};
   rec.onresult=e=>{
@@ -1608,7 +1608,7 @@ function listen(){
   rec.onend=()=>{
     fails=Date.now()-t0<600?fails+1:0;
     if(fails>=4&&!fatal){fatal=true;st.textContent='تشخیص گفتار پشت‌سرهم قطع شد؛ دوباره بزن'}
-    if(on&&!fatal){setTimeout(()=>{if(on)listen()},200);return}
+    if(on&&!fatal){setTimeout(()=>{if(on)listen()},80);return}
     on=false;release();clearTimeout(tmr);endLine();ui();if(!fatal)st.textContent='✓ متن را بررسی کن و «ثبت» را بزن';
   };
   try{rec.start()}catch(e){on=false;release();ui()}
