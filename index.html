@@ -274,7 +274,7 @@ html{scroll-behavior:smooth}
     <div class="ofm">
       <button class="primary" id="qkMic" type="button">🎤 شروع گفتن</button>
       <div class="hint" id="qkS" style="margin:0"></div>
-      <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="qkC"><span>حالت پیوسته بدون بوق (آزمایشی؛ اگر کار نکرد خاموشش کن)</span></label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px"><span>حالت گوش دادن:</span><select id="qkC"><option value="0">خودکار (بعد از هر جمله دوباره شروع می‌کند؛ بوق دارد)</option><option value="1">پیوسته (آزمایشی)</option><option value="2">دقیق: هر بار یک جمله (بهترین تشخیص)</option></select></label>
       <textarea id="qkT" placeholder="۲۰۰ خودم نوشابه ۲۶ آذر&#10;۴۵۰ مهیار فیلتر ۲۳ دی&#10;ساحل شکر صفحه ۵ و ۴۰۰ و ۵۱۶ موبایل ۰۹۱۲۱۲۳۴۵۶۷"></textarea>
       <div class="hint" style="margin:0">هر خط یک مورد (با ۳ ثانیه مکث هنگام گفتن، خودش خط بعد می‌رود؛ هر زمان می‌توانی متن را دستی اصلاح کنی)؛ مبلغ به هزار تومان. تاریخ نگویی، امروز ثبت می‌شود. موقع گفتن اول مبلغ را بگو، مثلاً «دویست خودم نوشابه بیست و شش آذر». مشتری: «نام صفحه … موبایل … معرف … مانده …» یا «نام مشتری ۳۰۰ پرداخت / خرید».</div>
       <div id="qkP"></div>
@@ -1482,7 +1482,7 @@ const catFor=e=>{
   const g=CG.find(x=>x[1].test(e.note)&&C.out.includes(x[0]));return g?g[0]:C.out.includes('سایر')?'سایر':C.out[C.out.length-1];
 };
 function parseLine(raw){
-  let w=qn(raw);if(!w)return null;
+  let w=w2n(qn(raw));if(!w)return null;
   const e={raw:w,a:acct,note:'',person:''},cs=D.shop.meta.cust||[];
   if(/(صفحه|موبایل|همراه|معرف|مانده)/.test(w)||/(?<!\d)09\d{9}(?!\d)/.test(w)){
     e.a='shop';e.k='cnew';e.bad=/بدحساب/.test(w);w=w.replace(/بدحساب/g,' ');e.ph='';e.pg=[];e.ref='';e.old=0;
@@ -1581,8 +1581,8 @@ const fix=s=>{let w=w2n(qn(s));
   return w.replace(/\s+/g,' ').trim()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$q('qkMic'),st=$q('qkS'),T=$q('qkT');
 let rec=null,on=false,stream=null,cur='',vText='',tmr=null,fails=0,hold=false,lastFin='';
-try{$q('qkC').checked=localStorage.getItem('finance-qkcont-v1')==='1'}catch(e){}
-$q('qkC').onchange=()=>{try{localStorage.setItem('finance-qkcont-v1',$q('qkC').checked?'1':'0')}catch(e){}};
+try{$q('qkC').value=localStorage.getItem('finance-qkmode-v1')||'0'}catch(e){}
+$q('qkC').onchange=()=>{try{localStorage.setItem('finance-qkmode-v1',$q('qkC').value)}catch(e){}};
 const ui=()=>{mic.textContent=on?'⏹ پایان':'🎤 شروع گفتن';mic.classList.toggle('rec',on)};
 const release=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
 function put(txt){
@@ -1593,7 +1593,7 @@ function put(txt){
 }
 const endLine=()=>{cur='';vText='';reparse()};
 function listen(){
-  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=!!$q('qkC').checked;
+  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=$q('qkC').value==='1';
   let fatal=false,pend='';const t0=Date.now();lastFin='';
   rec.onaudiostart=()=>{st.textContent='🎙 میکروفون فعال شد؛ بگو'};rec.onspeechstart=()=>{st.textContent='🎙 صدا شنیده شد…'};
   rec.onresult=e=>{
@@ -1612,7 +1612,7 @@ function listen(){
     if(pend){cur+=' '+pend;pend=''}
     fails=Date.now()-t0<600?fails+1:0;
     if(fails>=4&&!fatal){fatal=true;st.textContent='تشخیص گفتار پشت‌سرهم قطع شد؛ دوباره بزن'}
-    if(on&&!fatal){setTimeout(()=>{if(on)listen()},80);return}
+    if(on&&!fatal&&$q('qkC').value!=='2'){setTimeout(()=>{if(on)listen()},80);return}
     on=false;release();clearTimeout(tmr);endLine();ui();if(!fatal)st.textContent='✓ متن را بررسی کن و «ثبت» را بزن';
   };
   try{rec.start()}catch(e){on=false;release();ui()}
