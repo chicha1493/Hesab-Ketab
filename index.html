@@ -274,6 +274,7 @@ html{scroll-behavior:smooth}
     <div class="ofm">
       <button class="primary" id="qkMic" type="button">🎤 شروع گفتن</button>
       <div class="hint" id="qkS" style="margin:0"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="qkC"><span>حالت پیوسته بدون بوق (آزمایشی؛ اگر کار نکرد خاموشش کن)</span></label>
       <textarea id="qkT" placeholder="۲۰۰ خودم نوشابه ۲۶ آذر&#10;۴۵۰ مهیار فیلتر ۲۳ دی&#10;ساحل شکر صفحه ۵ و ۴۰۰ و ۵۱۶ موبایل ۰۹۱۲۱۲۳۴۵۶۷"></textarea>
       <div class="hint" style="margin:0">هر خط یک مورد (با ۵ ثانیه مکث هنگام گفتن، خودش خط بعد می‌رود؛ هر زمان می‌توانی متن را دستی اصلاح کنی)؛ مبلغ به هزار تومان. تاریخ نگویی، امروز ثبت می‌شود. موقع گفتن اول مبلغ را بگو، مثلاً «دویست خودم نوشابه بیست و شش آذر». مشتری: «نام صفحه … موبایل … معرف … مانده …» یا «نام مشتری ۳۰۰ پرداخت / خرید».</div>
       <div id="qkP"></div>
@@ -1580,6 +1581,8 @@ const fix=s=>{let w=w2n(qn(s));
   return w.replace(/\s+/g,' ').trim()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$q('qkMic'),st=$q('qkS'),T=$q('qkT');
 let rec=null,on=false,stream=null,cur='',vText='',tmr=null,fails=0,hold=false,lastFin='';
+try{$q('qkC').checked=localStorage.getItem('finance-qkcont-v1')==='1'}catch(e){}
+$q('qkC').onchange=()=>{try{localStorage.setItem('finance-qkcont-v1',$q('qkC').checked?'1':'0')}catch(e){}};
 const ui=()=>{mic.textContent=on?'⏹ پایان':'🎤 شروع گفتن';mic.classList.toggle('rec',on)};
 const release=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
 function put(txt){
@@ -1590,7 +1593,7 @@ function put(txt){
 }
 const endLine=()=>{cur='';vText='';reparse()};
 function listen(){
-  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=false;
+  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=!!$q('qkC').checked;
   let fatal=false;const t0=Date.now();lastFin='';
   rec.onaudiostart=()=>{st.textContent='🎙 میکروفون فعال شد؛ بگو'};rec.onspeechstart=()=>{st.textContent='🎙 صدا شنیده شد…'};
   rec.onresult=e=>{
