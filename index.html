@@ -274,9 +274,8 @@ html{scroll-behavior:smooth}
     <div class="ofm">
       <button class="primary" id="qkMic" type="button">🎤 شروع گفتن</button>
       <div class="hint" id="qkS" style="margin:0"></div>
-      <label class="gsep"><input type="checkbox" id="qkA"><span>ثبت خودکار بعد از هر جمله (دست‌آزاد؛ پشت‌سرهم گوش می‌دهد)</span></label>
       <textarea id="qkT" placeholder="۲۰۰ خودم نوشابه ۲۶ آذر&#10;۴۵۰ مهیار فیلتر ۲۳ دی&#10;ساحل شکر صفحه ۵ و ۴۰۰ و ۵۱۶ موبایل ۰۹۱۲۱۲۳۴۵۶۷"></textarea>
-      <div class="hint" style="margin:0">هر خط یک مورد؛ مبلغ به هزار تومان. تاریخ نگویی، امروز ثبت می‌شود. موقع گفتن اول مبلغ را بگو، مثلاً «دویست خودم نوشابه بیست و شش آذر». مشتری: «نام صفحه … موبایل … معرف … مانده …» یا «نام مشتری ۳۰۰ پرداخت / خرید».</div>
+      <div class="hint" style="margin:0">هر خط یک مورد (با ۵ ثانیه مکث هنگام گفتن، خودش خط بعد می‌رود؛ هر زمان می‌توانی متن را دستی اصلاح کنی)؛ مبلغ به هزار تومان. تاریخ نگویی، امروز ثبت می‌شود. موقع گفتن اول مبلغ را بگو، مثلاً «دویست خودم نوشابه بیست و شش آذر». مشتری: «نام صفحه … موبایل … معرف … مانده …» یا «نام مشتری ۳۰۰ پرداخت / خرید».</div>
       <div id="qkP"></div>
       <div class="hint" id="qkM" style="margin:0"></div>
       <button class="primary" id="qkGo" type="button" disabled>ثبت</button>
@@ -1579,30 +1578,46 @@ function w2n(s){
 const fix=s=>{let w=w2n(qn(s));
   w=w.replace(/(?<!\d)\d(?:(?: و | )\d){6,}(?!\d)/g,m=>m.replace(/\D/g,'')).replace(/(^| )(تومن|تومان)(?= |$)/g,' ').replace(/(^| )مشتری جدید(?= |$)/,' ').replace(/^ ?مشتری /,'');
   return w.replace(/\s+/g,' ').trim()};
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$q('qkMic'),st=$q('qkS'),auto=$q('qkA');
-let rec=null,on=false,idle=0;
-try{auto.checked=localStorage.getItem('finance-qkauto-v1')==='1'}catch(e){}
-auto.onchange=()=>{try{localStorage.setItem('finance-qkauto-v1',auto.checked?'1':'0')}catch(e){}};
-function ui(){mic.textContent=on?'⏹ پایان':'🎤 شروع گفتن';mic.classList.toggle('rec',on)}
-function listen(){
-  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=false;
-  let fin='',fatal=false;
-  rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else it+=r[0].transcript}st.textContent='🎙 '+(fin+it)};
-  rec.onerror=e=>{if(e.error==='no-speech')return;fatal=true;st.textContent={'not-allowed':'میکروفون مسدود است: در کروم روی علامت کنار آدرس بزن > مجوزها > میکروفون را «اجازه» کن','network':'برای تشخیص گفتار اینترنت لازم است'}[e.error]||'خطا: '+e.error};
-  rec.onend=()=>{
-    const t=fix(fin);idle=t?0:idle+1;
-    if(t){const v=$q('qkT').value.trim();$q('qkT').value=(v?v+'\n':'')+t;reparse();st.textContent='✓ '+t;
-      if(auto.checked&&items.length&&items.every(x=>!x.err&&!(x.warn&&x.warn.length)))go();else if(auto.checked)on=false}
-    else if(!fatal)st.textContent='صدایی شنیده نشد';
-    if(on&&auto.checked&&!fatal&&idle<2)listen();else{on=false;ui()}
-  };
-  try{rec.start()}catch(e){on=false;ui()}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$q('qkMic'),st=$q('qkS'),T=$q('qkT');
+let rec=null,on=false,stream=null,cur='',vText='',tmr=null,fails=0,hold=true,lastFin='';
+const ui=()=>{mic.textContent=on?'⏹ پایان':'🎤 شروع گفتن';mic.classList.toggle('rec',on)};
+const release=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
+function put(txt){
+  let v=T.value,i=vText?v.lastIndexOf(vText):-1;
+  if(!txt&&i<0)return;
+  if(i<0){if(v&&!v.endsWith('\n'))v+='\n';i=v.length}else v=v.slice(0,i)+v.slice(i+vText.length);
+  T.value=v.slice(0,i)+txt+v.slice(i);vText=txt;reparse();T.scrollTop=T.scrollHeight;
 }
-mic.onclick=()=>{
+const endLine=()=>{cur='';vText='';reparse()};
+function listen(){
+  rec=new SR();rec.lang='fa-IR';rec.interimResults=true;rec.continuous=true;
+  let fatal=false;const t0=Date.now();lastFin='';
+  rec.onresult=e=>{
+    let it='';
+    for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],tx=r[0].transcript.trim();
+      if(r.isFinal){let x=tx;if(lastFin&&x.length>lastFin.length&&x.startsWith(lastFin+' '))x=x.slice(lastFin.length).trim();lastFin=tx;cur+=' '+x}else it+=' '+tx}
+    put(fix((cur+' '+it).trim()));st.textContent='🎙 در حال گوش دادن… (۵ ثانیه مکث = خط بعد)';
+    clearTimeout(tmr);tmr=setTimeout(endLine,5000);
+  };
+  rec.onerror=e=>{
+    if(e.error==='no-speech'||e.error==='aborted')return;
+    if(e.error==='audio-capture'&&stream){release();hold=false;return}
+    fatal=true;st.textContent={'not-allowed':'میکروفون مسدود است: در کروم روی علامت کنار آدرس بزن > مجوزها > میکروفون را «اجازه» کن','network':'برای تشخیص گفتار اینترنت لازم است'}[e.error]||'خطا: '+e.error;
+  };
+  rec.onend=()=>{
+    fails=Date.now()-t0<600?fails+1:0;
+    if(fails>=4&&!fatal){fatal=true;st.textContent='تشخیص گفتار پشت‌سرهم قطع شد؛ دوباره بزن'}
+    if(on&&!fatal){setTimeout(()=>{if(on)listen()},200);return}
+    on=false;release();clearTimeout(tmr);endLine();ui();if(!fatal)st.textContent='✓ متن را بررسی کن و «ثبت» را بزن';
+  };
+  try{rec.start()}catch(e){on=false;release();ui()}
+}
+mic.onclick=async()=>{
   if(!SR){st.textContent='این مرورگر تشخیص گفتار ندارد؛ با کروم باز کن';return}
   if(!window.isSecureContext||location.protocol==='file:'){st.textContent='با این روش باز کردن، میکروفون کار نمی‌کند؛ صفحه را در کروم از آدرس https (گیت‌هاب) باز کن، نه از داخل تلگرام یا فایل';return}
-  if(on){on=false;try{rec.stop()}catch(e){}ui();return}
-  on=true;idle=0;ui();st.textContent='🎙 بگو…';listen();
+  if(on){on=false;try{rec.stop()}catch(e){}return}
+  if(hold&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}}
+  on=true;fails=0;cur='';vText='';ui();st.textContent='🎙 بگو…';listen();
 };
 if(typeof globalThis!=='undefined')globalThis.__qk={w2n,fix,parseLine};
 })();
