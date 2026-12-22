@@ -644,7 +644,7 @@ function setAcct(a){
 const SG={in:1,rec:1,out:-1,for:-1,pay:-1};
 function cash(){
   const o=meta.open;if(!o)return null;
-  return o.a+tx.reduce((q,t)=>(t.date>o.d||(t.date===o.d&&t.id>o.u))?q+(SG[t.type]||0)*t.amount:q,0);
+  return o.a+tx.reduce((q,t)=>!t.card&&(t.date>o.d||(t.date===o.d&&t.id>o.u))?q+(SG[t.type]||0)*t.amount:q,0);
 }
 let splitSig='',splitAcct='';
 function gMode(){
@@ -778,7 +778,7 @@ function render(){
   const cs=cash();
   $('mineCnt').textContent=fa(mine.length)+' مورد · مانده '+fm(inc-exp)+(cs===null?'':' · موجودی '+fm(cs));
   $('cash').textContent=cs===null?'ثبت نشده':fm(cs);$('balNow').textContent=cs===null?'ثبت نشده':fm(cs);
-  $('balNote').textContent=meta.open?'موجودی ثبت‌شده '+fm(meta.open.a)+' در '+faDate(meta.open.d)+'؛ از آن به بعد هر ثبت، موجودی را کم یا زیاد می‌کند.':'موجودی فعلی را وارد کنید تا از این به بعد خودکار کم و زیاد شود.';
+  $('balNote').textContent=meta.open?'موجودی نقدی (غیر از کارت‌ها) '+fm(meta.open.a)+' در '+faDate(meta.open.d)+'؛ از آن به بعد هر ثبت، موجودی را کم یا زیاد می‌کند.':'موجودی فعلی را وارد کنید تا از این به بعد خودکار کم و زیاد شود.';
   $('pplCnt').textContent=fa(people.length)+' نفر · مانده '+$('owe').textContent;
   renderSearch();
   renderSplit();
@@ -1989,7 +1989,7 @@ document.querySelector('main .hero').insertAdjacentHTML('afterend','<div id="xca
 const total=c=>c.init+moves().filter(t=>t.card===c.id).reduce((s,t)=>s+sign(t),0);
 const face=c=>`<button type="button" class="bank" style="--c:${esc(c.col)}" data-c="${c.id}"><b>${esc(c.n)}</b><i></i><small>•••• •••• •••• ${esc(c.last||'••••')}</small><span>موجودی: ${fm(total(c))}</span></button>`;
 function draw(){const l=cards();if(!l.some(c=>c.id===sel))sel='';
- $i('xcards').innerHTML=`<div class="cstrip">${l.map(face).join('')}<button type="button" class="cadd" data-c="new">+ کارت</button></div>`+(l.length?`<label>ثبت‌های بعدی از کارت: <select id="xsel"><option value="">بدون کارت</option>${l.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>`:'')}
+ $i('xcards').innerHTML=`<div class="cstrip">${l.map(face).join('')}<button type="button" class="cadd" data-c="new">+ کارت</button></div>`+(l.length?`<label>ثبت‌های بعدی از کارت: <select id="xsel"><option value="">بدون کارت</option>${l.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>`:'');render()}
 const open=h=>{$i('xb').innerHTML=h;if(!$i('xd').open)$i('xd').showModal()};
 const inp=(id,p,extra='')=>`<input id="${id}" placeholder="${p}" ${extra} style="width:100%;margin:3px 0">`;
 const form=()=>open('<h3>کارت جدید</h3>'+inp('k1','اسم کارت (مثلاً ملت)')+inp('k2','۴ رقم آخر (اختیاری)','inputmode="numeric" maxlength="4"')+inp('k3','موجودی فعلی (هزار تومان، اختیاری)','inputmode="numeric"')+'<label>رنگ کارت <input id="k4" type="color" value="#0b7a63"></label><br><label><input id="k8" type="checkbox"> کارت در هر دو حساب (من و مغازه) دیده شود</label><br><button data-cd="create">ساخت کارت</button>');
@@ -2013,6 +2013,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
    known.add(id);(to===acct?tx:D[to].tx).push({id,u:id,type:cd==='out'?'out':person?'rec':'in',amount:a,cat:person?'دریافت':'سایر',date:todayISO(),note,person,card:openId})}
   save();fillMonths($i('month').value);render();renderCust();view()}});
 $i('accSw').addEventListener('change',()=>setTimeout(()=>{load();draw()}));
+const cash0=cash;cash=()=>{const own=Object.values(X).filter(c=>c.k==='card'&&!c.del&&c.a===acct),b=cash0();return own.length||b!==null?own.reduce((q,c)=>q+total(c),b||0):null};
 draw();
 })();
 </script>
