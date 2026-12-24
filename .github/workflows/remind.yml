@@ -23,7 +23,7 @@ jobs:
           const {TOKEN,CHAT,TEST}=process.env, base='https://api.telegram.org';
           const api=async(m,b)=>{const j=await(await fetch(`${base}/bot${TOKEN}/${m}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();if(!j.ok)throw new Error(j.description);return j.result};
           const doc=(await api('getChat',{chat_id:CHAT})).pinned_message?.document;
-          if(!doc)throw new Error('no pinned backup');
+          if(!doc){const me=await api('getMe',{}),c=await api('getChat',{chat_id:CHAT});throw new Error(`no pinned backup | bot=@${me.username} | type=${c.type} | pinned=${c.pinned_message?'yes':'no'}`)}
           const f=await api('getFile',{file_id:doc.file_id});
           const data=await(await fetch(`${base}/file/bot${TOKEN}/${f.file_path}`)).json();
           const list=Object.values(data.ext||{}).filter(o=>o.k==='rem'&&!o.del);
