@@ -1,0 +1,46 @@
+name: remind
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        with:
+          path: last.txt
+          key: rem-${{ github.run_id }}
+          restore-keys: rem-
+      - shell: bash
+        env:
+          TOKEN: ${{ secrets.TG_TOKEN }}
+          CHAT: ${{ secrets.TG_CHAT }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          cat > r.mjs <<'JS'
+          import fs from 'fs';
+          const {TOKEN,CHAT,TEST}=process.env, base='https://api.telegram.org';
+          const api=async(m,b)=>{const j=await(await fetch(`${base}/bot${TOKEN}/${m}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();if(!j.ok)throw new Error(j.description);return j.result};
+          const doc=(await api('getChat',{chat_id:CHAT})).pinned_message?.document;
+          if(!doc)throw new Error('no pinned backup');
+          const f=await api('getFile',{file_id:doc.file_id});
+          const data=await(await fetch(`${base}/file/bot${TOKEN}/${f.file_path}`)).json();
+          const list=Object.values(data.ext||{}).filter(o=>o.k==='rem'&&!o.del);
+          const now=Date.now();
+          let last=now-20*60e3;
+          try{last=Math.max(+fs.readFileSync('last.txt','utf8'),now-6*3600e3)}catch{}
+          const day=t=>new Date(t+3.5*3600e3).toISOString().slice(0,10);
+          const plus=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+          const wd=d=>new Date(d+'T12:00:00Z').getUTCDay();
+          for(const d of [plus(day(now),-1),day(now)])for(const r of list){
+            const at=Date.parse(`${d}T${r.h}:00+03:30`);
+            if(!(at>last&&at<=now))continue;
+            const today=r.rep==='day'?d>=r.d:r.rep==='week'?d>=r.d&&wd(d)===wd(r.d):d===r.d;
+            const before=r.rep==='once'&&r.pre&&plus(d,1)===r.d;
+            if(today||before)await api('sendMessage',{chat_id:CHAT,text:(before?'⏰ فردا: ':'📌 یادآوری: ')+r.t});
+          }
+          if(TEST==='true')await api('sendMessage',{chat_id:CHAT,text:`✅ یادآور وصل است. تعداد یادآورها: ${list.length}`});
+          fs.writeFileSync('last.txt',String(now));
+          JS
+          node r.mjs
