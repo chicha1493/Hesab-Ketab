@@ -738,7 +738,7 @@ function render(){
   $('owe').textContent=fm(people.reduce((q,p)=>q+bal(p.n,kb),0));
   $('people-list').innerHTML=people.map(p=>`<option value="${esc(p.n)}">`).join('');
   const rowHTML=t=>{
-    const x=`<button class="eb" data-ed="${t.id}" aria-label="ویرایش">✎</button><button class="x" data-id="${t.id}" aria-label="حذف">×</button>`,d=`<span>${faDate(t.date)}${t.note?' — '+esc(t.note):''}</span>`;
+    const x=`<button class="eb" data-ed="${t.id}" aria-label="ویرایش" style="border:1px solid var(--line);border-radius:8px;white-space:nowrap;font-size:.85rem">✎ ویرایش</button><button class="x" data-id="${t.id}" aria-label="حذف">×</button>`,d=`<span>${faDate(t.date)}${t.note?' — '+esc(t.note):''}</span>`;
     if(t.type==='rec')return `<div class="item"><div class="t"><b>دریافت</b>${d}</div><div class="amt in">${fm(t.amount)}</div>${x}</div>`;
     if(t.type==='pay')return `<div class="item"><div class="t"><b>پرداخت</b>${d}</div><div class="amt pay">${fm(t.amount)}</div>${x}</div>`;
     return `<div class="item"><div class="t"><b>${esc(t.note||t.cat)}</b><span>${faDate(t.date)}${t.note?' — '+t.cat:''}</span></div><div class="amt">${fm(t.amount)}</div>${x}</div>`;
@@ -773,7 +773,7 @@ function render(){
   document.querySelectorAll('#people .dw,#others .dw').forEach(el=>initDW(el));
   if(openName){const q=[...document.querySelectorAll('#people .qa,#others .qa')].find(f=>f.dataset.person===openName);if(q)q.querySelector('.qm').focus();openName=null}
   const mine=list.filter(t=>t.type==='in'||t.type==='out').sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
-  $('mine').innerHTML=mine.length?mine.map(t=>`<div class="item"><div class="t"><b>${t.cat}</b><span>${faDate(t.date)}${t.note?' — '+esc(t.note):''}</span></div><div class="amt ${t.type}">${t.type==='in'?'+':'−'}${fm(t.amount)}</div><button class="eb" data-ed="${t.id}" aria-label="ویرایش">✎</button><button class="x" data-id="${t.id}" aria-label="حذف">×</button></div>`).join(''):'<div class="empty">در این ماه درآمد یا هزینه‌ای برای خودتان ثبت نشده.</div>';
+  $('mine').innerHTML=mine.length?mine.map(t=>`<div class="item"><div class="t"><b>${t.cat}</b><span>${faDate(t.date)}${t.note?' — '+esc(t.note):''}</span></div><div class="amt ${t.type}">${t.type==='in'?'+':'−'}${fm(t.amount)}</div><button class="eb" data-ed="${t.id}" aria-label="ویرایش" style="border:1px solid var(--line);border-radius:8px;white-space:nowrap;font-size:.85rem">✎ ویرایش</button><button class="x" data-id="${t.id}" aria-label="حذف">×</button></div>`).join(''):'<div class="empty">در این ماه درآمد یا هزینه‌ای برای خودتان ثبت نشده.</div>';
   const cs=cash();
   $('mineCnt').textContent=fa(mine.length)+' مورد · مانده '+fm(inc-exp)+(cs===null?'':' · موجودی '+fm(cs));
   $('cash').textContent=cs===null?'ثبت نشده':fm(cs);$('balNow').textContent=cs===null?'ثبت نشده':fm(cs);
@@ -785,7 +785,7 @@ function render(){
   $('bal').textContent=fm(inc-exp);$('inc').textContent=fm(inc);$('exp').textContent=fm(exp);
   const tot=inc+exp;$('sa').style.width=tot?inc/tot*100+'%':0;$('sb').style.width=tot?exp/tot*100+'%':0;
   renderRange(SEL);
-  const btns=t=>`<button class="eb" data-ed="${t.id}" aria-label="ویرایش">✎</button><button class="x" data-id="${t.id}" aria-label="حذف">×</button>`;
+  const btns=t=>`<button class="eb" data-ed="${t.id}" aria-label="ویرایش" style="border:1px solid var(--line);border-radius:8px;white-space:nowrap;font-size:.85rem">✎ ویرایش</button><button class="x" data-id="${t.id}" aria-label="حذف">×</button>`;
   const single=t=>`<div class="item"><div class="t"><b>${lbl(t)}</b><span>${faDate(t.date)}${t.note?' — '+esc(t.note):''}</span></div><div class="amt ${t.type}">${t.type==='in'?'+':t.type==='out'?'−':''}${fm(t.amount)}</div>${btns(t)}</div>`;
   const doneG=new Set();
   const itemsHTML=list.map(t=>{
@@ -1949,6 +1949,7 @@ const view=()=>{cur=list();open(`<h3>سرویس مشتری</h3><input id="s1" pl
 const bar=document.querySelector('.xbar');
 bar.insertAdjacentHTML('beforeend','<button type="button" data-y2="svc">🔧 سرویس</button>');
 bar.querySelector('[data-y2]').onclick=view;
+bar.insertAdjacentHTML('beforeend','<button type="button" data-z="tr">🔁 انتقال</button><button type="button" data-z="tax">🏛️ مالیات</button>');
 const tools=[...bar.children];bar.hidden=true;bar.style.display='none';
 bar.insertAdjacentHTML('afterend','<div class="xbar" id="xfav"></div><div id="xsv"></div>');
 let fav=[];try{fav=JSON.parse(localStorage.getItem('fm-fav-v1'))||[]}catch(e){}
@@ -1957,7 +1958,7 @@ const menu=()=>open('<h3>ابزارها</h3><p>تیک «بیرون» دکمه ر
 const card=()=>{const n=acct==='shop'?list().filter(o=>o.left<=7).length:0;$i('xsv').innerHTML=n?`<div class="xwk">${fa(n)} مشتری موعد سرویس دارند. <button type="button" data-t="svc">دیدن</button></div>`:''};
 document.addEventListener('change',e=>{const i=e.target.dataset.f;if(i==null)return;fav=fav.filter(x=>x!==+i);if(e.target.checked)fav.push(+i);try{localStorage.setItem('fm-fav-v1',JSON.stringify(fav))}catch(x){}draw()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.t==='menu')menu();else if(d.t==='svc')view();else if(d.t!=null)tools[d.t].click();
+ if(d.t==='menu')menu();else if(d.t==='svc')view();else if(d.t!=null&&!b.classList.contains('mc'))tools[d.t].click();
  else if(d.s==='new'||d.s==='rule'){const n=$i('s1').value.trim(),kw=$i('s2').value.trim(),m=+String($i('s3').value).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))||6;
   if(!kw||(d.s==='new'&&!n))return alert(d.s==='new'?'اسم مشتری و جنس را بنویس':'اسم جنس را بنویس');
   add(d.s==='new'?{k:'svc',a:'shop',n,kw,m,d:todayISO()}:{k:'rule',a:'shop',kw,m});view();card()}
@@ -1977,7 +1978,7 @@ const every=()=>[...tx,...D[acct==='me'?'shop':'me'].tx];
 const pays=()=>(acct==='shop'?meta.cust||[]:D.shop.meta.cust||[]).flatMap(c=>c.tx.filter(t=>t.t!=='b'));
 let known=new Set([...every(),...pays()].map(t=>t.id)),sel='',openId='';
 const cust=()=>acct==='shop'?custs():D.shop.meta.cust||[];
-const moves=()=>[...every(),...cust().flatMap(c=>c.tx.filter(t=>t.card).map(t=>({id:t.id,type:'in',amount:t.a,date:t.d,note:t.n,person:c.n,card:t.card})))];
+const moves=()=>[...Object.values(X).filter(o=>o.k==='tr'&&!o.del).flatMap(o=>[['out',o.from,'انتقال به ',o.to],['in',o.to,'انتقال از ',o.from]].map(([type,card,w,x])=>({id:o.u,type,card,amount:o.v,date:o.date,note:w+((X[x]||{}).n||'')+(o.note?'، '+o.note:'')}))),...every(),...cust().flatMap(c=>c.tx.filter(t=>t.card).map(t=>({id:t.id,type:'in',amount:t.a,date:t.d,note:t.n,person:c.n,card:t.card})))];
 const load=()=>{sel=''};
 const s0=save;save=()=>{[...every(),...pays()].forEach(t=>{if(!known.has(t.id)){known.add(t.id);if(sel&&!t.card){t.card=sel;t.u=Date.now()}}});s0();draw()};
 const m0=merge;merge=r=>{m0(r);known=new Set([...every(),...pays()].map(t=>t.id));draw()};
@@ -2000,14 +2001,14 @@ document.addEventListener('click',pick,true);document.addEventListener('submit',
 new MutationObserver(()=>fill()).observe(document.querySelector('main'),{childList:true,subtree:true});
 let hide=false;try{hide=localStorage.getItem('fm-hidecards')==='1'}catch(e){}
 function draw(){const l=cards();
- $i('xcards').innerHTML=(l.length?`<button type="button" data-c="hide" class="ghost">${hide?'💳 نمایش کارت‌ها':'🙈 مخفی کردن کارت‌ها'}</button>`:'')+(hide&&l.length?'':`<div class="cstrip">${l.map(face).join('')}<button type="button" class="cadd" data-c="new">+ کارت</button></div>`);fill(true);render()}
+ $i('xcards').innerHTML=(l.length?`<button type="button" data-c="hide" class="ghost">${hide?'💳 نمایش کارت‌ها':'🙈 مخفی کردن کارت‌ها'}</button>`:'')+(hide&&l.length?'':`<div class="cstrip">${l.map(face).join('')}<button type="button" class="cadd" data-c="new">+ کارت</button></div>`)+(l.length?'<button type="button" data-z="tr">🔁 انتقال</button> <button type="button" data-z="tax">🏛️ مالیات</button>':'');fill(true);render()}
 const open=h=>{$i('xb').innerHTML=h;if(!$i('xd').open)$i('xd').showModal()};
 const inp=(id,p,extra='')=>`<input id="${id}" placeholder="${p}" ${extra} style="width:100%;margin:3px 0">`;
 const form=()=>open('<h3>کارت جدید</h3>'+inp('k1','اسم کارت (مثلاً ملت)')+inp('k2','۴ رقم آخر (اختیاری)','inputmode="numeric" maxlength="4"')+inp('k3','موجودی فعلی (هزار تومان، اختیاری)','inputmode="numeric"')+'<label>رنگ کارت <input id="k4" type="color" value="#0b7a63"></label><br><label><input id="k8" type="checkbox"> کارت در هر دو حساب (من و مغازه) دیده شود</label><br><button data-cd="create">ساخت کارت</button>');
 const view=()=>{const c=X[openId],l=moves().filter(t=>t.card===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  const sum=f=>l.filter(f).reduce((s,t)=>s+t.amount,0);
  open(face(c)+`<p>برداشت: ${fm(sum(isOut))} | واریز: ${fm(sum(t=>sign(t)>0))}</p>`+`<label><input id="xboth" type="checkbox" ${c.both?'checked':''}> در هر دو حساب</label> <button data-cd="bal">تنظیم موجودی</button><br><label>ثبت در <select id="k7"><option value="me">حساب من</option><option value="shop" ${c.a==='shop'?'selected':''}>حساب مغازه</option></select></label>`+inp('k5','مبلغ (هزار تومان)','inputmode="numeric"')+inp('k9','از طرف کی؟ (برای واریز، اختیاری)','list="kl"')+`<datalist id="kl">${[...people.map(p=>p.n),...cust().map(p=>p.n)].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+inp('k6','بابت چی؟')+`<button data-cd="out">برداشت</button> <button data-cd="in">واریز</button> <button data-cd="sale">فروش امروز</button>`+
- (l.map(t=>`<div class="xi">${isOut(t)?'🔻 برداشت':'🟢 واریز'} <b>${fm(t.amount)}</b><br>${faDate(t.date)} | ${esc([t.note||t.cat,t.person].filter(Boolean).join('، '))}</div>`).join('')||'<p>هنوز برداشت و واریزی ندارد.</p>')+'<button data-cd="del">حذف کارت</button>')};
+ (l.map(t=>`<div class="xi">${isOut(t)?'🔻 برداشت':'🟢 واریز'} <b>${fm(t.amount)}</b><br>${faDate(t.date)} | ${esc([t.note||t.cat,t.person].filter(Boolean).join('، '))}${tx.some(x=>x.id===t.id)?` <button class="eb" data-ed="${t.id}">✎ ویرایش</button>`:''}</div>`).join('')||'<p>هنوز برداشت و واریزی ندارد.</p>')+'<button data-cd="del">حذف کارت</button>')};
 document.addEventListener('change',e=>{if(e.target.id==='xsel'){sel=e.target.value;try{localStorage.setItem('fm-sel-'+acct,sel)}catch(x){}}
  if(e.target.id==='xboth'){set({...X[openId],both:e.target.checked?1:0});draw()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {c,cd}=b.dataset;
@@ -2016,7 +2017,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(cd==='create'){const n=$i('k1').value.trim();if(!n)return alert('اسم کارت را بنویس');
   add({k:'card',n,last:$i('k2').value.trim(),init:amt($i('k3').value),col:$i('k4').value,both:$i('k8').checked?1:0});$i('xd').close();draw()}
  else if(cd==='del'){if(confirm('این کارت حذف شود؟ ثبت‌هایش در حساب باقی می‌مانند.')){set({...X[openId],del:1});$i('xd').close();draw()}}
- else if(cd==='bal'){const v=prompt('موجودی فعلی کارت (هزار تومان)');if(v===null||v.trim()==='')return;const k=X[openId];set({...k,init:amt(v)-(total(k)-k.init)});draw();view()}
+ else if(cd==='bal'){const v=$i('k5').value;if(v.trim()==='')return alert('اول موجودی را در خانه‌ی مبلغ بنویس، بعد «تنظیم موجودی» را بزن');const k=X[openId];set({...k,init:amt(v)-(total(k)-k.init)});draw();view()}
  else if(cd){const a=amt($i('k5').value);if(a<=0)return alert('مبلغ را بنویس');
   const to=$i('k7').value,who=cd==='in'?$i('k9').value.trim():'',note=$i('k6').value.trim()||(cd==='sale'?'فروش':''),id=Date.now();
   const P=to===acct?people:D[to].people,C=who&&to==='shop'&&!P.some(p=>p.n===who)&&cust().find(x=>x.n===who);
@@ -2025,8 +2026,168 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
    known.add(id);(to===acct?tx:D[to].tx).push({id,u:id,type:cd==='out'?'out':person?'rec':'in',amount:a,cat:person?'دریافت':'سایر',date:todayISO(),note,person,card:openId})}
   save();fillMonths($i('month').value);render();renderCust();view()}});
 $i('accSw').addEventListener('change',()=>setTimeout(()=>{load();draw()}));
-const cash0=cash;cash=()=>{const own=Object.values(X).filter(c=>c.k==='card'&&!c.del&&c.a===acct),b=cash0();return own.length||b!==null?own.reduce((q,c)=>q+total(c),b||0):null};
+window.fmDraw=draw;const cash0=cash;cash=()=>{const own=Object.values(X).filter(c=>c.k==='card'&&!c.del&&c.a===acct),b=cash0();return own.length||b!==null?own.reduce((q,c)=>q+total(c),b||0):null};
 draw();
+})();
+</script>
+<script>(()=>{
+const $i=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const amt=s=>+String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[,٬\s]/g,'')||0;
+const {X,set,add}=window.fmX;
+['انتقال','مالیات'].forEach(c=>{if(!CATS.out.includes(c)){CATS.out.push(c);const s=$i('cat');if(s&&[...s.options].some(o=>o.value==='خوراک'))s.add(new Option(c,c))}});
+const cards=()=>Object.values(X).filter(o=>o.k==='card'&&!o.del&&(o.a===acct||o.both));
+const open=h=>{$i('xb').innerHTML=h;if(!$i('xd').open)$i('xd').showModal()};
+const inp=(id,p,n)=>`<input id="${id}" placeholder="${p}" ${n?'inputmode="numeric"':''} style="width:100%;margin:3px 0">`;
+const opt=()=>cards().map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');
+const book=a=>a===acct?tx:D[a].tx;
+const put=(a,o)=>{const id=Date.now()+Math.floor(Math.random()*999);book(a).push({id,u:id,date:todayISO(),person:'',...o})};
+const done=()=>{save();fillMonths($i('month').value);render();window.fmDraw()};
+const name=id=>(X[id]||{}).n||'؟';
+function transfer(){if(!cards().length)return open('<h3>انتقال</h3><p>اول یک کارت بساز.</p>');
+ const l=Object.values(X).filter(o=>o.k==='tr'&&!o.del&&cards().some(c=>c.id===o.from||c.id===o.to)).sort((a,b)=>b.u-a.u).slice(0,10);
+ open(`<h3>انتقال وجه</h3><label>از کارت <select id="t1">${opt()}</select></label><br><label>به <select id="t2">${opt()}<option value="">دیگران</option></select></label>${inp('t3','مبلغ (هزار تومان)',1)}${inp('t4','مالیات یا کارمزد (مثلاً ۰٫۶)')}${inp('t5','اسم گیرنده (فقط برای دیگران)')}<label><input type="checkbox" id="t6"> بدهی گیرنده حساب شود (قرض دادم)</label>${inp('t7','توضیح (اختیاری)')}<button data-z="go">انتقال بده</button>`+
+ l.map(o=>`<div class="xi">${esc(name(o.from))} ← ${esc(name(o.to))}: ${fm(o.v)}<br>${faDate(o.date)} <button data-z="undo" data-i="${o.id}">حذف</button></div>`).join(''))}
+const dec=s=>amt(String(s).replace(/[٫\/]/g,'.'));
+function go(){const from=$i('t1').value,to=$i('t2').value,v=amt($i('t3').value),fee=dec($i('t4').value),who=$i('t5').value.trim(),note=$i('t7').value.trim(),a=X[from].a;
+ if(v<=0)return alert('مبلغ را بنویس');if(from===to)return alert('کارت مبدأ و مقصد یکی است');
+ if(to)add({k:'tr',a,from,to,v,date:todayISO(),note});
+ else{const P=a===acct?people:D[a].people,debt=$i('t6').checked;
+  if(debt&&!P.some(p=>p.n===who))return alert('برای ثبت بدهی، اسم باید از قبل در اشخاص همان حساب باشد');
+  put(a,{type:debt?'for':'out',amount:v,cat:'انتقال',note:note||('انتقال به '+(who||'دیگران')),person:debt?who:'',card:from})}
+ if(fee>0)put(a,{type:'out',amount:fee,cat:'مالیات',note:'مالیات انتقال',card:from});
+ done();transfer()}
+function tax(){const l=[...tx,...D[acct==='me'?'shop':'me'].tx].filter(t=>t.cat==='مالیات').sort((a,b)=>b.date.localeCompare(a.date));
+ const group=key=>{const g={};l.forEach(t=>g[key(t)]=(g[key(t)]||0)+t.amount);return Object.entries(g)};
+ open(`<h3>مالیات و کارمزد</h3><p>کل کم‌شده (هر دو حساب): <b>${fm(l.reduce((s,t)=>s+t.amount,0))}</b> تومان</p>`+(cards().length?`<label>کارت <select id="m1">${opt()}</select></label>${inp('m2','مبلغ کم‌شده (هزار تومان، مثلاً ۰٫۶)')}<button data-z="fee">ثبت مالیات</button>`:'')+
+ '<h4>ماه به ماه</h4>'+group(t=>monthKey(t.date)).map(([k,v])=>`<div>${mkName(k)}: ${fm(v)}</div>`).join('')+'<h4>هر کارت</h4>'+group(t=>t.card?name(t.card):'نقد').map(([k,v])=>`<div>${esc(k)}: ${fm(v)}</div>`).join(''))}
+const help={
+settle:'همه‌ی بدهکارها را از بزرگ‌ترین مبلغ نشان می‌دهد. «ارسال در تلگرام» پیام آماده‌ی صورت‌حساب را باز می‌کند و مخاطب را خودت انتخاب می‌کنی. «کپی پیام» برای پیامک و واتساپ است. چیزی خودکار فرستاده نمی‌شود.',
+debt:'بدهکارها را بر اساس تعداد روز از آخرین پرداخت یا بر اساس مبلغ مرتب می‌کند. 🟢 کمتر از ۳۰ روز، 🟡 از ۳۰ روز، 🔴 از ۶۰ روز.',
+photo:'اول ثبت مورد نظر را انتخاب کن، بعد عکس رسید را بده. با توضیح، اسم یا مبلغ جست‌وجو کن. عکس‌ها فقط روی همین گوشی‌اند و در پشتیبان تلگرام نمی‌روند.',
+restore:'پشتیبان را از تلگرام یا از فایل می‌خواند و با اطلاعات فعلی ادغام می‌کند. موردهای حذف‌شده برنمی‌گردند. برای تلگرام باید اول ربات وصل باشد.',
+week:'خرج هفته‌ی شنبه تا جمعه، مقایسه با هفته‌ی قبل و سه دسته‌ی پرخرج. هر جمعه بالای صفحه هم می‌آید تا «دیدم» را بزنی.',
+due:'عنوان، مبلغ و تاریخ سررسید را بنویس. برای قسط، تعداد ماه را هم بنویس. از ۳ روز قبل بالای صفحه هشدار می‌دهد. «پرداخت شد» فقط هشدار را می‌بندد و خرج را جدا باید ثبت کنی.',
+goal:'اسم و مبلغ هدف را بنویس. هر بار پولی کنار گذاشتی «کنار گذاشتم» را بزن تا نوار پیشرفت پر شود. از موجودی چیزی کم نمی‌شود.',
+fore:'میانگین خرج روزانه‌ی این ماه را تا آخر ماه حساب می‌کند. در هفته‌ی اول دقیق نیست.',
+shop:'گردش شش ماه مغازه: درآمد، دریافت از مشتری، خرج، فروش نسیه و طلب کل. فقط در حساب مغازه کار می‌کند و سود دقیق نیست.',
+inv:'برای بدهکار یک عکس صورت‌حساب با پنج خرید آخر و کل مانده می‌سازد. می‌توانی ارسال یا دانلودش کنی.',
+loan:'وسیله‌ای که به کسی داده‌ای را با اسمش ثبت کن. تعداد روزها را می‌شمارد. وقتی پس گرفتی «برگشت» را بزن.',
+svc:'خرید مشتری و فاصله‌ی سرویس (ماه) را ثبت کن. «قانون» خریدهای نسیه‌ای را که آن کلمه در توضیحشان است خودکار پیدا می‌کند. از ۷ روز مانده هشدار می‌دهد و دکمه‌ی تماس و پیامک دارد (اگر شماره‌ی مشتری ثبت شده باشد).',
+tr:'بین دو کارت خودت: از یکی کم و به دیگری اضافه می‌شود و خرج حساب نمی‌شود. به دیگران: از کارت کم و خرج ثبت می‌شود، یا اگر تیک «بدهی» را بزنی به بدهی آن شخص اضافه می‌شود. مالیات از کارت مبدأ جدا کم می‌شود. «حذف» فقط انتقال بین دو کارت را برمی‌گرداند و مالیاتش را باید از تاریخچه حذف کنی.',
+tax:'مبلغ‌های ریزی را که بانک کم می‌کند اینجا ثبت کن. جمع کل، ماه به ماه و سهم هر کارت را می‌بینی. دسته‌ی «مالیات» در فرم ثبت خرج هم هست.',
+pin:'رمز ۴ رقمی برای باز کردن برنامه. بعد از ۳۰ ثانیه بیرون بودن دوباره می‌پرسد. اطلاعات را رمزنگاری نمی‌کند و «فراموشی رمز» ندارد.'};
+let key='';
+const tip=()=>{const b=$i('xb');if(key&&help[key]&&b.firstChild&&!b.querySelector('.xhelp'))b.insertAdjacentHTML('afterbegin',`<div class="xi xhelp">ℹ️ ${help[key]}</div>`)};
+new MutationObserver(tip).observe($i('xb'),{childList:true});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ const k=d.x||d.y||(d.y2&&'svc')||(['tr','tax'].includes(d.z)&&d.z)||(d.t==='svc'&&'svc');
+ if(k){key=k;if(k==='pin')alert(help.pin)}else if(d.t==='menu'||d.c)key=''},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {z,i}=b.dataset;
+ if(z==='tr')transfer();else if(z==='tax')tax();else if(z==='go')go();
+ else if(z==='undo'&&confirm('این انتقال برگردد؟')){set({...X[i],del:1});done();transfer()}
+ else if(z==='fee'){const id=$i('m1').value,v=dec($i('m2').value);if(v<=0)return alert('مبلغ را بنویس');put(X[id].a,{type:'out',amount:v,cat:'مالیات',note:'مالیات واریز',card:id});done();tax()}});
+})();
+</script>
+<script>(()=>{
+const $i=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const AM='#amount,.qm,#edAmt,#openAmt,#gTotal,.gv,.cm,#k3,#k5,#t3,#t4,#m2';
+/* ثبت به تک تومان */
+const add=()=>document.querySelectorAll(AM).forEach(i=>{const s=i.closest('form,#xb');if(s&&!s.querySelector('.xu'))i.insertAdjacentHTML('beforebegin','<label class="xu" style="display:block;width:100%;font-size:.85rem"><input type="checkbox"> مبلغ به تک تومان (مثلاً ۶۰۰)</label>')});
+new MutationObserver(add).observe(document.body,{childList:true,subtree:true});add();
+const conv=s=>{const c=s&&s.querySelector('.xu input');if(!c||!c.checked)return;s.querySelectorAll(AM).forEach(i=>{const v=toNum(i.value);if(v)i.value=String(v/1000)});c.checked=false};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(b.type==='submit'&&b.closest('form')||b.dataset.cd||b.dataset.z))conv(b.closest('form,#xb'))},true);
+document.addEventListener('submit',e=>conv(e.target),true);
+const hint=e=>{const s=e.target.closest&&e.target.closest('form');if(!s)return;const h=s.querySelector('.ah'),c=s.querySelector('.xu input'),i=s.querySelector(AM);if(h&&c&&i){const v=toNum(i.value);h.textContent=v?'= '+fm(c.checked?v/1000:v)+' تومان':''}};
+document.addEventListener('input',hint);document.addEventListener('change',hint);
+/* کارت در ویرایش */
+$i('edNote').insertAdjacentHTML('afterend','<label style="display:block;width:100%">💳 کارت: <select id="edCard"></select></label>');
+const o0=openEdit;openEdit=id=>{const t=tx.find(x=>x.id===id);if(!t)return;const X=window.fmX.X;
+ const l=Object.values(X).filter(c=>c.k==='card'&&!c.del&&(c.a===acct||c.both||c.id===t.card));
+ $i('edCard').innerHTML='<option value="">بدون کارت (نقد)</option>'+l.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');
+ $i('edCard').value=l.some(c=>c.id===t.card)?t.card:'';if($i('xd').open)$i('xd').close();o0(id)};
+$i('edf').addEventListener('submit',()=>{const t=tx.find(x=>x.id===editId);if(!t||!toNum($i('edAmt').value))return;t.card=$i('edCard').value;t.u=Date.now();setTimeout(window.fmDraw)},true);
+})();
+</script>
+<style>
+.mnav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.rf{display:grid;gap:8px;margin-bottom:12px}.rf input,.rf select{width:100%}
+.rg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.rg .mc{padding:6px 0}
+.rb{border:2px solid #d98a00;border-radius:12px;padding:10px;margin:8px}
+.rb div{display:flex;justify-content:space-between;gap:8px;margin:4px 0}
+</style>
+<script>
+(()=>{
+const mc=(on,att,t)=>`<button type="button" class="mc${on?' on':''}" ${att}>${t}</button>`;
+/* انتخاب سریع ماه */
+buildPicker=function(){
+  const sel=$('month'),cur=sel.value;
+  const keys=[...sel.querySelectorAll('optgroup option')].map(o=>o.value).sort();
+  const i=keys.indexOf(cur),arrow=(k,t)=>k?mc(false,`data-v="${k}"`,t):'';
+  let h='<div class="mnav">'+arrow(i>0&&keys[i-1],'‹ قبل')+mc(true,'data-t="1"',(cur==='all'?'انتخاب ماه':selInfo().label)+(pickMenu?' ▴':' ▾'))+arrow(i>=0&&keys[i+1],'بعد ›')+mc(cur==='all','data-v="all"','کل')+'</div>';
+  if(pickMenu){
+    const years=[...new Set(keys.map(k=>k.split('-')[0]))];
+    const y=years.includes(pickOpen)?pickOpen:(i>=0?cur.split('-')[0]:years[years.length-1]);
+    h+='<div class="mnav" style="margin-top:6px">'+years.map(v=>mc(v===y,`data-o="${v}"`,fn(+v))).join('')+mc(pickOpen==='p','data-o="p"','بازه‌ها')+'</div><div class="mgrid">';
+    h+=pickOpen==='p'?[['r2','۲ ماه اخیر'],['r3','۳ ماه اخیر'],['r6','۶ ماه اخیر'],['r12','یک سال اخیر'],['custom','بازه دلخواه']].map(p=>mc(cur===p[0],`data-v="${p[0]}"`,p[1])).join('')
+      :keys.filter(k=>k.startsWith(y+'-')).map(k=>mc(cur===k,`data-v="${k}"`,JM[+k.split('-')[1]-1])).join('');
+    h+='</div>';
+  }
+  $('mpick').innerHTML=h;
+};
+buildPicker();
+/* یادآورها */
+const pf=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});
+const jp=iso=>{const p=pf.formatToParts(new Date(iso+'T12:00:00'));return ['year','month','day'].map(t=>parseInt(p.find(x=>x.type===t).value))};
+const plus=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const toIso=(y,m,d)=>{for(let s=plus(todayISO(),-400),i=0;i<1900;i++,s=plus(s,1)){const p=jp(s);if(p[0]===y&&p[1]===m&&p[2]===d)return s}};
+const list=()=>Object.values(window.fmX.X).filter(o=>o.k==='rem'&&!o.del);
+const wd=iso=>new Date(iso+'T12:00:00').getDay();
+const next=r=>{let t=todayISO();if(r.rep==='once')return r.d;if(r.d>t)t=r.d;if(r.rep==='week')while(wd(t)!==wd(r.d))t=plus(t,1);return t};
+const when=r=>r.rep==='day'?'هر روز':r.rep==='week'?'هر '+new Intl.DateTimeFormat('fa-IR',{weekday:'long'}).format(new Date(r.d+'T12:00:00')):faDate(r.d)+(r.pre?' (و روز قبلش)':'');
+let [Y,M,D_]=jp(todayISO()),rep='once',txt='',time='09:00',pre=true;
+const box=document.createElement('div');box.className='rf';$('nAddForm').before(box);
+const ban=document.createElement('div');document.querySelector('#mpick').before(ban);
+let openF=false;
+function form(){
+  let h=mc(openF,'data-r="open"','⏰ پیام مهم / یادآور جدید');
+  if(openF){
+    h+=`<input id="rT" placeholder="متن پیام، مثلاً تولد علی" value="${esc(txt)}"><div class="mnav">`+[['once','یک‌بار'],['day','هر روز'],['week','هر هفته']].map(a=>mc(rep===a[0],`data-rep="${a[0]}"`,a[1])).join('')+'</div>';
+    if(rep!=='day')h+=(rep==='week'?'<small>اولین روزی که باید بیاید:</small>':'')+'<div class="mnav">'+[Y-1,Y,Y+1].map(y=>mc(y===Y,`data-y="${y}"`,fn(y))).join('')+'</div><div class="mgrid">'+JM.map((n,i)=>mc(M===i+1,`data-m="${i+1}"`,n)).join('')+'</div><div class="rg">'+Array.from({length:M<7?31:30},(_,i)=>mc(D_===i+1,`data-d="${i+1}"`,fa(i+1))).join('')+'</div>';
+    h+=`<label>ساعت <input id="rH" type="time" value="${time}"></label>`;
+    if(rep==='once')h+=`<label><input id="rP" type="checkbox" style="width:auto"${pre?' checked':''}> روز قبلش هم خبر بده</label>`;
+    h+=mc(true,'data-r="save"','ثبت یادآور');
+  }
+  h+=list().sort((a,b)=>next(a).localeCompare(next(b))).map(r=>`<div class="note"><b>${esc(r.t)}</b><br><small>${when(r)}، ساعت ${pd(r.h)}</small> ${mc(false,`data-del="${r.id}"`,'حذف')}</div>`).join('');
+  box.innerHTML=h;
+}
+function banner(){
+  const t=todayISO(),now=new Date().toTimeString().slice(0,5),rows=[];
+  list().forEach(r=>{
+    const n=next(r);if(r.seen===t||n<t)return;
+    if(r.rep!=='once'){if(n===t&&now>=r.h)rows.push([n,r,'امروز'])}
+    else if(n<=plus(t,30))rows.push([n,r,n===t?'امروز':n===plus(t,1)?'فردا':faDate(n)]);
+  });
+  ban.innerHTML=rows.length?'<div class="rb"><b>📌 پیام مهم داری</b>'+rows.sort((a,b)=>a[0].localeCompare(b[0])).map(([n,r,w])=>`<div><span>${w}: ${esc(r.t)}</span>${n<=plus(t,1)?mc(false,`data-seen="${r.id}"`,'دیدم'):''}</div>`).join('')+'</div>':'';
+}
+const draw=()=>{form();banner()};
+box.addEventListener('input',e=>{const x=e.target;if(x.id==='rT')txt=x.value;if(x.id==='rH')time=x.value;if(x.id==='rP')pre=x.checked});
+const click=e=>{
+  const b=e.target.closest('button');if(!b)return;e.stopPropagation();const d=b.dataset,X=window.fmX.X;
+  if(d.r==='open')openF=!openF;else if(d.rep)rep=d.rep;else if(d.y)Y=+d.y;else if(d.m)M=+d.m;else if(d.d)D_=+d.d;
+  else if(d.del){if(!confirm('این یادآور حذف شود؟'))return;window.fmX.set({...X[d.del],del:1})}
+  else if(d.seen)window.fmX.set({...X[d.seen],seen:todayISO()});
+  else if(d.r==='save'){
+    if(!txt.trim()||!time)return alert('متن و ساعت را بنویس');
+    const iso=rep==='day'?todayISO():toIso(Y,M,D_);
+    if(!iso||(rep==='once'&&iso<todayISO()))return alert('این تاریخ درست نیست یا گذشته است');
+    window.fmX.set({id:'r'+Date.now(),a:'me',k:'rem',t:txt.trim(),rep,d:iso,h:time,pre:rep==='once'&&pre});txt='';openF=false;
+  }
+  draw();
+};
+box.addEventListener('click',click);ban.addEventListener('click',click);
+draw();setInterval(banner,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)banner()});
 })();
 </script>
 </body>
