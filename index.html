@@ -59,7 +59,7 @@ details{padding:6px 0 10px;border-top:1px solid var(--line)}summary{cursor:point
 .pd[open]>summary::before{transform:rotate(-90deg)}
 .pd>summary b{flex:1}.cnt{color:var(--mute);font-size:.85rem}
 .qs{grid-template-columns:1fr 1fr 1fr}
-.amtrow{display:flex;gap:8px}.amtrow input{flex:1;min-width:0}
+.amtrow{display:flex;gap:8px}.amtrow{flex-wrap:wrap}.amtrow .xu{flex:0 0 100%}.amtrow input:not([type=checkbox]){flex:1 1 150px;min-width:0;font-size:1.15rem}.xu input{width:auto!important}
 .st{font-size:.82rem;border-radius:20px;padding:0 10px;font-weight:700;white-space:nowrap}
 .st.due{color:var(--for);border:1px solid var(--for)}.st.ok{color:var(--in);border:1px solid var(--in)}
 .ic{padding:2px 9px!important}
@@ -272,12 +272,12 @@ html{scroll-behavior:smooth}
   </section>
   <div id="qkFix"></div>
   <details class="panel sy" id="qkD">
-    <summary><b>ثبت سریع (متنی)</b><span class="cnt" id="qkSum"></span></summary>
+    <summary><b>ثبت سریع (بگو یا بنویس)</b><span class="cnt" id="qkSum"></span></summary>
     <div class="ofm">
       <button class="primary" id="qkMic" type="button">🎤 شروع گفتن</button>
       <div class="hint" id="qkS" style="margin:0"></div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px"><span>حالت گوش دادن:</span><select id="qkC"><option value="0">خودکار (بعد از هر جمله دوباره شروع می‌کند؛ بوق دارد)</option><option value="1">پیوسته (آزمایشی)</option><option value="2">دقیق: هر بار یک جمله (بهترین تشخیص)</option></select></label>
-      <textarea id="qkT" placeholder="۲۰۰ خودم نوشابه ۲۶ آذر&#10;۴۵۰ مهیار فیلتر ۲۳ دی&#10;ساحل شکر صفحه ۵ و ۴۰۰ و ۵۱۶ موبایل ۰۹۱۲۱۲۳۴۵۶۷"></textarea>
+      <textarea id="qkT" placeholder="از حساب مغازه ۳۰۰ تومن برای خرید غذا ۱۳ آذر ثبت کن&#10;۳۰۰ تومن برای مهیار با کارت مهر خرید کردم امروز&#10;۲۰۰ خودم نوشابه ۲۶ آذر&#10;۴۵۰ مهیار فیلتر ۲۳ دی&#10;ساحل شکر صفحه ۵ و ۴۰۰ و ۵۱۶ موبایل ۰۹۱۲۱۲۳۴۵۶۷"></textarea>
       <div class="hint" style="margin:0">هر خط یک مورد (با ۳ ثانیه مکث هنگام گفتن، خودش خط بعد می‌رود؛ هر زمان می‌توانی متن را دستی اصلاح کنی)؛ مبلغ به هزار تومان. تاریخ نگویی، امروز ثبت می‌شود. موقع گفتن اول مبلغ را بگو، مثلاً «دویست خودم نوشابه بیست و شش آذر». مشتری: «نام صفحه … موبایل … معرف … مانده …» یا «نام مشتری ۳۰۰ پرداخت / خرید». سؤال هم بپرس: «مانده مهیار؟»، «بدهی ساحل شکر؟»، «موجودی؟»، «هزینه این ماه؟»، «گزارش ماه»، «بدهکارها»، «صورت‌حساب مهیار»، «یادآوری ساحل شکر»، «آخری رو پاک کن»</div>
       <div id="qkP"></div>
       <div class="hint" id="qkM" style="margin:0"></div>
@@ -1580,7 +1580,7 @@ const doAct=e=>{
   if(e.act==='cap'){meta.cap=meta.cap||{};if(e.amt)meta.cap[e.cat]=e.amt;else delete meta.cap[e.cat];return}
   if(e.act==='rmfix'){meta.fix=(meta.fix||[]).filter(x=>x!==e.item);return}
 };
-function parseLine(raw){
+function parseLine0(raw){
   let w=fixNames(w2n(qn(raw)));if(!w)return null;
   {const R=w.match(/^(مثل قبل|دوباره|تکرار|مثل آخری)( |$)/);
     if(R){const L=lastTx(),m=w.match(/\d+(?:\.\d+)?/);return L?{act:'rep',t:L,amt:m?+m[0]:0,raw:w}:{err:'مورد قبلی نیست',raw:w}}
@@ -1633,6 +1633,55 @@ function parseLine(raw){
   e.warn=tx.some(t=>t.type===e.k&&t.amount===e.amt&&(t.note||'')===e.note&&(t.person||'')===e.person&&Date.now()-t.id<6e5)?['مورد مشابهی همین چند دقیقه پیش ثبت شده']:[];capW(e);return e;
 }
 let items=[];
+
+let qTm=null;
+/* فهم جمله‌ی محاوره‌ای: حساب، کارت، تاریخ، دستور */
+function parseLine(raw){
+  let w=qn(raw);if(!w)return null;
+  w=w.replace(/(^| )اذر(?=[ \d]|$)/g,'$1آذر').replace(/(^| )ابان(?=[ \d]|$)/g,'$1آبان').replace(/[.!]+$/,'');
+  w=w.replace(new RegExp('('+JM.join('|')+') (4\\d\\d)(?!\\d)','g'),'$1 1$2');
+  let to=acct;
+  w=w.replace(/(^| )(?:(?:از|با|در|توی|تو) )?حساب (مغازه|خودم|شخصی)(?= |$)/,(m,s,k)=>{to=k==='مغازه'?'shop':'me';return s});
+  w=w.replace(/(^| )(اینو|اینرو|این رو|برام|برایم|لطفا|ثبتش کن|ثبت کن|تومنی|تومن|تومان)(?= |$)/g,' ').replace(/(^| )(خرج|خرید) (کردم|کرده ام|کردیم|شد)(?= |$)/g,'$1$2').replace(/(^| )خرج(?= |$)/g,' ');
+  if(!/پس داد/.test(w)){
+    if(/(^| )به /.test(w)&&/(^| )(قرض دادم|دادم)(?= |$)/.test(w))w=w.replace(/(قرض )?دادم/,'پرداخت');
+    else w=w.replace(/(^| )داد(?= |$)/,'$1دریافت');
+  }
+  w=w.replace(/\s+/g,' ').trim();
+  const back=[acct,tx,people,meta];D[acct]={tx,people,meta};
+  if(to!==acct){acct=to;tx=D[to].tx;people=D[to].people;meta=D[to].meta}
+  let e,card=null;
+  try{
+    const list=Object.values((window.fmX||{}).X||{}).filter(c=>c.k==='card'&&!c.del&&(c.a===to||c.both));
+    for(const c of list){
+      const n=qn(c.n).replace(/(^| )(کارت|بانک)(?= |$)/g,' ').trim();if(!n)continue;
+      const m=new RegExp('(^| )(?:(?:با|از|به) )?کارت (?:بانک )?'+rx(n)+'(?= |$)');
+      if(m.test(w)){card=c;w=w.replace(m,' ').replace(/\s+/g,' ').trim();break}
+    }
+    if(!people.some(p=>(' '+w+' ').includes(' '+qn(p.n)+' ')))w=w.replace(/(^| )(برای خودم|واسه خودم|خودم)(?= |$)/g,' ');
+    e=parseLine0(w.replace(/(^| )واسه(?= |$)/g,'$1برای'));
+  }finally{[acct,tx,people,meta]=back}
+  if(!e)return e;
+  e.raw=qn(raw);
+  if(!e.err&&!e.q&&!e.act&&e.k!=='cnew'){
+    if(!e.cust){e.a=to;if(card)e.card=card.id,e.cardName=card.n}
+    let n=(e.note||'').trim(),o;
+    do{o=n;n=n.replace(/^(برای|از|با|به|رو|را|و)( |$)/,'').replace(/(^| )(برای|از|با|به|رو|را|و)$/,'').trim()}while(n!==o);
+    e.note=n;
+    if(/کارت /.test(w)&&!card)(e.warn=e.warn||[]).push('کارت با این اسم پیدا نشد');
+  }
+  return e;
+}
+/* اگر آخر جمله «ثبت کن» باشد خودش ثبت می‌کند */
+function autoGo(){
+  clearTimeout(qTm);
+  qTm=setTimeout(()=>{
+    const lines=$q('qkT').value.split('\n').map(s=>s.trim().replace(/[.!]+$/,'')).filter(Boolean);
+    if(!lines.length||!lines.every(s=>/ثبت(ش)? کن$/.test(s)))return;
+    if(on)return autoGo();
+    if(items.length&&items.every(e=>!e.err&&!e.q&&!e.act&&!(e.warn||[]).length))go();
+  },2500);
+}
 const $q=id=>document.getElementById(id);
 const KL=()=>({out:ACC[acct].out,in:ACC[acct].in,for:'خرید برای',rec:'دریافت از',pay:'پرداخت به'});
 function row(e,i){
@@ -1640,18 +1689,18 @@ function row(e,i){
   if(e.act)return actRow(e,x);
   if(e.q)return `<div class="item"><div class="t"><b>❓ ${esc(e.raw)}</b><span style="white-space:normal">${e.html}</span></div>${x}</div>`;
   if(e.err)return `<div class="item"><div class="t"><b style="color:#d33">⚠ ${e.err}</b><span>${esc(e.raw)}</span></div>${x}</div>`;
-  const wr=(e.warn||[]).map(s=>`<span class="qw">⚠ ${esc(s)}</span>`).join(''),sh=e.a!==acct?' · حساب مغازه':'';
+  const wr=(e.warn||[]).map(s=>`<span class="qw">⚠ ${esc(s)}</span>`).join(''),sh=(e.a!==acct?(e.a==='shop'?' · حساب مغازه':' · حساب خودم'):'')+(e.cardName?' · کارت '+esc(e.cardName):'');
   if(e.k==='cnew')return `<div class="item"><div class="t"><b>مشتری جدید: ${esc(e.n)}</b><span>${e.pg.length?'صفحه '+e.pg.map(fn).join('، '):'بدون صفحه'}${e.ph?' · '+esc(e.ph):''}${e.ref?' · معرف '+esc(e.ref):''}${e.bad?' · بدحساب':''} · حساب مغازه</span>${wr}</div><div class="amt for">${e.old?fm(e.old):''}</div>${x}</div>`;
   if(e.cust)return `<div class="item"><div class="t"><b>${esc(e.cust.n)}</b><span>${e.k==='cb'?'خرید':'پرداخت'}${e.note?' · '+esc(e.note):''} · ${faDate(e.iso)} · حساب مغازه</span>${wr}</div><div class="amt ${e.k==='cb'?'for':'in'}">${fm(e.amt)}</div>${x}</div>`;
   const ps=people.map(p=>p.n);if(e.person&&!ps.includes(e.person))ps.push(e.person);
   const sel=`<select class="qs" data-qi="${i}"><option value="">خودم</option>${ps.map(n=>`<option${n===e.person?' selected':''}>${esc(n)}</option>`).join('')}<option value="__new">＋ فرد جدید…</option></select>`;
-  return `<div class="item"><div class="t"><b>${KL()[e.k]}${e.person?' '+esc(e.person):''}</b><span>${e.note?esc(e.note)+' · ':''}${e.cat} · ${faDate(e.iso)}${e.own&&e.k==='rec'?' · + هزینه‌ی خودم':''}</span>${wr}${sel}</div><div class="amt ${e.k==='in'||e.k==='rec'?'in':e.k==='out'?'out':'for'}">${fm(e.amt)}</div>${x}</div>`;
+  return `<div class="item"><div class="t"><b>${KL()[e.k]}${e.person?' '+esc(e.person):''}</b><span>${e.note?esc(e.note)+' · ':''}${e.cat} · ${faDate(e.iso)}${e.own&&e.k==='rec'?' · + هزینه‌ی خودم':''}${e.a!==acct?(e.a==='shop'?' · حساب مغازه':' · حساب خودم'):''}${e.cardName?' · کارت '+esc(e.cardName):''}</span>${wr}${sel}</div><div class="amt ${e.k==='in'||e.k==='rec'?'in':e.k==='out'?'out':'for'}">${fm(e.amt)}</div>${x}</div>`;
 }
 function draw(){
   $q('qkP').innerHTML=items.map(row).join('');
   const n=items.filter(e=>!e.err&&!e.q).length;$q('qkGo').disabled=!n;$q('qkGo').textContent=n?'ثبت '+fa(n)+' مورد':'ثبت';
 }
-function reparse(){items=$q('qkT').value.split('\n').map(parseLine).filter(Boolean);$q('qkM').textContent='';draw()}
+function reparse(){items=$q('qkT').value.split('\n').map(parseLine).filter(Boolean);$q('qkM').textContent='';draw();autoGo()}
 $q('qkT').addEventListener('input',reparse);
 $q('qkP').addEventListener('click',e=>{const cp=e.target.closest('[data-qcopy]');if(cp){const t=decodeURIComponent(cp.dataset.qcopy),ok=()=>{cp.textContent='کپی شد'};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok,()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(_){}a.remove()});return}const b=e.target.closest('[data-qx]');if(!b)return;items.splice(+b.dataset.qx,1);draw()});
 $q('qkP').addEventListener('change',e=>{
@@ -1669,8 +1718,8 @@ const go=()=>{
     if(e.k==='cnew'){const l=D.shop.meta.cust||(D.shop.meta.cust=[]),c={id:cuid(),n:e.n,ph:e.ph,pg:e.pg,ref:e.ref,bad:e.bad,fu:Date.now(),tx:[]};
       if(e.old)c.tx.push({id:cuid(),t:'b',a:e.old,d:todayISO(),n:'مانده از دفتر',u:Date.now()});l.push(c);sh++}
     else if(e.cust){e.cust.tx.push({id:cuid(),t:e.k==='cb'?'b':'p',a:e.amt,d:e.iso,n:e.note,u:Date.now()});sh++}
-    else{const T=D[acct];if(e.person&&!T.people.some(p=>p.n===e.person)){T.people.push({n:e.person,g:0});T.meta.pt=Date.now()}
-      T.tx.push({id:Date.now()+(k++),type:e.k,amount:e.amt,cat:e.cat,date:e.iso,note:e.note,person:e.person});
+    else{const T=D[e.a||acct];if(e.person&&!T.people.some(p=>p.n===e.person)){T.people.push({n:e.person,g:0});T.meta.pt=Date.now()}
+      T.tx.push({id:Date.now()+(k++),type:e.k,amount:e.amt,cat:e.cat,date:e.iso,note:e.note,person:e.person,...(e.card&&{card:e.card})});
       if(e.own&&e.k==='rec')T.tx.push({id:Date.now()+(k++),type:'out',amount:e.amt,cat:catFor({k:'out',note:e.note,raw:e.raw}),date:e.iso,note:e.note||('خرید توسط '+e.person),person:''});last=e.iso;me++}
   });
   save();if(last)fillMonths(monthKey(last));render();if(acct==='shop')renderCust();
