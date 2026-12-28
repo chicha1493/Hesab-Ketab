@@ -2105,10 +2105,29 @@ function go(){const from=$i('t1').value,to=$i('t2').value,v=amt($i('t3').value),
   put(a,{type:debt?'for':'out',amount:v,cat:'انتقال',note:note||('انتقال به '+(who||'دیگران')),person:debt?who:'',card:from})}
  if(fee>0)put(a,{type:'out',amount:fee,cat:'مالیات',note:'مالیات انتقال',card:from});
  done();transfer()}
+const jpx=iso=>{const p=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(iso+'T12:00:00'));return ['year','month','day'].map(t=>parseInt(p.find(x=>x.type===t).value))};
+const isoStep=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+function dsel(pre,iso){const [y,m,d]=jpx(iso),y0=jpx(todayISO())[0],o=(a,b,s,f)=>Array.from({length:b-a+1},(_,i)=>a+i).map(v=>`<option value="${v}"${v===s?' selected':''}>${f(v)}</option>`).join(''),n=v=>v.toLocaleString('fa-IR',{useGrouping:false});
+  return `<div style="display:flex;gap:6px;margin:6px 0"><select id="${pre}d">${o(1,31,d,n)}</select><select id="${pre}m">${o(1,12,m,v=>JM[v-1])}</select><select id="${pre}y">${o(Math.min(y,y0-5),y0,y,n)}</select></div>`}
+function dget(pre){const [y,m,d]=['y','m','d'].map(k=>+$i(pre+k).value);
+  for(let s=isoStep(todayISO(),-2300),i=0;i<2700;i++,s=isoStep(s,1)){const p=jpx(s);if(p[0]===y&&p[1]===m&&p[2]===d)return s}
+  alert('این تاریخ وجود ندارد')}
+let taxEd=null;
+function taxList(l){return '<h4>ثبت‌ها</h4>'+(l.map(t=>`<div style="border:1px solid #8886;border-radius:10px;padding:8px;margin:6px 0">${faDate(t.date)} · <b>${fm(t.amount)}</b>${t.note?' · '+esc(t.note):''} <button type="button" data-txe="${t.id}">✏️ ویرایش</button>`+(String(t.id)===taxEd?
+  `<label>مبلغ (هزار تومان)<input id="tE" inputmode="decimal" value="${t.amount}"></label>${dsel('te',t.date)}`+(cards().length?`<label>کارت <select id="tC"><option value="">نقد</option>${cards().map(c=>`<option value="${c.id}"${c.id===t.card?' selected':''}>${esc(c.n)}</option>`).join('')}</select></label> `:'')+`<button type="button" data-txs="${t.id}">ذخیره</button>`:'')+'</div>').join('')||'<p>هنوز ثبتی نیست.</p>')}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-txe],[data-txs]');if(!b)return;
+  if(b.dataset.txe){taxEd=taxEd===b.dataset.txe?null:b.dataset.txe;return tax()}
+  const t=[...tx,...D[acct==='me'?'shop':'me'].tx].find(x=>String(x.id)===b.dataset.txs);
+  const v=+String($i('tE').value).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace('٫','.').replace(/[,٬\s]/g,''),iso=dget('te');
+  if(!(v>0))return alert('مبلغ را درست بنویس');if(!t||!iso)return;
+  t.amount=v;t.date=iso;t.u=Date.now();if($i('tC')){if($i('tC').value)t.card=$i('tC').value;else delete t.card}
+  taxEd=null;done();tax();
+});
 function tax(){const l=[...tx,...D[acct==='me'?'shop':'me'].tx].filter(t=>t.cat==='مالیات').sort((a,b)=>b.date.localeCompare(a.date));
  const group=key=>{const g={};l.forEach(t=>g[key(t)]=(g[key(t)]||0)+t.amount);return Object.entries(g)};
- open(`<h3>مالیات و کارمزد</h3><p>کل کم‌شده (هر دو حساب): <b>${fm(l.reduce((s,t)=>s+t.amount,0))}</b> تومان</p>`+(cards().length?`<label>کارت <select id="m1">${opt()}</select></label>${inp('m2','مبلغ کم‌شده (هزار تومان، مثلاً ۰٫۶)')}<button data-z="fee">ثبت مالیات</button>`:'')+
- '<h4>ماه به ماه</h4>'+group(t=>monthKey(t.date)).map(([k,v])=>`<div>${mkName(k)}: ${fm(v)}</div>`).join('')+'<h4>هر کارت</h4>'+group(t=>t.card?name(t.card):'نقد').map(([k,v])=>`<div>${esc(k)}: ${fm(v)}</div>`).join(''))}
+ open(`<h3>مالیات و کارمزد</h3><p>کل کم‌شده (هر دو حساب): <b>${fm(l.reduce((s,t)=>s+t.amount,0))}</b> تومان</p>`+(cards().length?`<label>کارت <select id="m1">${opt()}</select></label>${inp('m2','مبلغ کم‌شده (هزار تومان، مثلاً ۰٫۶)')}تاریخ${dsel('tn',todayISO())}<button data-z="fee">ثبت مالیات</button>`:'')+
+ taxList(l)+'<h4>ماه به ماه</h4>'+group(t=>monthKey(t.date)).map(([k,v])=>`<div>${mkName(k)}: ${fm(v)}</div>`).join('')+'<h4>هر کارت</h4>'+group(t=>t.card?name(t.card):'نقد').map(([k,v])=>`<div>${esc(k)}: ${fm(v)}</div>`).join(''))}
 const help={
 settle:'همه‌ی بدهکارها را از بزرگ‌ترین مبلغ نشان می‌دهد. «ارسال در تلگرام» پیام آماده‌ی صورت‌حساب را باز می‌کند و مخاطب را خودت انتخاب می‌کنی. «کپی پیام» برای پیامک و واتساپ است. چیزی خودکار فرستاده نمی‌شود.',
 debt:'بدهکارها را بر اساس تعداد روز از آخرین پرداخت یا بر اساس مبلغ مرتب می‌کند. 🟢 کمتر از ۳۰ روز، 🟡 از ۳۰ روز، 🔴 از ۶۰ روز.',
@@ -2134,7 +2153,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {z,i}=b.dataset;
  if(z==='tr')transfer();else if(z==='tax')tax();else if(z==='go')go();
  else if(z==='undo'&&confirm('این انتقال برگردد؟')){set({...X[i],del:1});done();transfer()}
- else if(z==='fee'){const id=$i('m1').value,v=dec($i('m2').value);if(v<=0)return alert('مبلغ را بنویس');put(X[id].a,{type:'out',amount:v,cat:'مالیات',note:'مالیات واریز',card:id});done();tax()}});
+ else if(z==='fee'){const id=$i('m1').value,v=dec($i('m2').value);if(v<=0)return alert('مبلغ را بنویس');const iso=dget('tn');if(!iso)return;put(X[id].a,{type:'out',amount:v,cat:'مالیات',note:'مالیات واریز',card:id,date:iso});done();tax()}});
 })();
 </script>
 <script>(()=>{
@@ -2294,10 +2313,21 @@ function invHtml(){
   if(sold.length)h+='<h3>فروخته‌شده‌ها</h3>'+sold.map(x=>`<div class="c"><b>${esc2(x.n)}</b> · ${fq(x.q)} واحد<br><small>خرید ${fd(x.d)}: ${fx(x.buy)} · فروش ${fd(x.sd)}: ${fx(x.sell)}</small><br>${gain(x.q*(x.sell-x.buy))}${pct(x.sell,x.buy)} ${btn('edit','✏️ ویرایش',x.id)} ${btn('del','حذف',x.id)}${act==='edit'+x.id?editForm(x):''}</div>`).join('');
   return h;
 }
+const banks=()=>Object.values(S.X).filter(c=>c.k==='card'&&!c.del);
+const bankSel=id=>`<select id="${id}"><option value="">بدون کارت</option>${banks().map(c=>`<option value="${c.id}">${esc2(c.n)}${c.a==='shop'?' (مغازه)':''}</option>`).join('')}</select>`;
+const refresh=()=>{save();fillMonths(document.getElementById('month').value);render();window.fmDraw()};
+function pay(card,v,d,note){
+  const c=S.X[card],a=c.a,[y,m,dd]=d.split('/').map(Number);let iso;
+  for(let t=new Date(),i=0;i<2800&&!iso;i++,t.setDate(t.getDate()-1)){const q=pf.formatToParts(t),g=k=>parseInt(q.find(x=>x.type===k).value);if(g('year')===y&&g('month')===m&&g('day')===dd)iso=t.toLocaleDateString('en-CA')}
+  if(!iso){alert('برای واریز به کارت، تاریخ نباید بعد از امروز باشد');return null}
+  persist();const id=Date.now()+Math.floor(Math.random()*999);
+  D[a].tx.push({id,u:id,date:iso,person:'',type:'in',amount:v/1000,cat:'سود',note:note||'سود',card});refresh();return {card,tx:id,a};
+}
+function unpay(x){if(!x.tx)return;persist();D[x.a].tx=D[x.a].tx.filter(t=>t.id!==x.tx);(D[x.a].meta.del=D[x.a].meta.del||[]).push(x.tx);if(x.a===acct)tx=D[x.a].tx;refresh()}
 function prfHtml(){
   const L=list('prf'),rows=L.map(x=>({d:x.d,v:x.v})),tot=rows.reduce((s,r)=>s+r.v,0);
   const table=(t,len,f)=>`<div class="c"><b>${t}</b>`+sum(rows,len).map(([k,v])=>`<div style="display:flex;justify-content:space-between"><span>${f(k)}</span><span>${fx(v)}</span></div>`).join('')+'</div>';
-  return `<div class="c">مجموع همه‌ی سودهای دریافتی: <b class="p">${fx(tot)}</b> تومان</div><div class="c">${inp('iP','مبلغ سود (تومان)')}<div class="g">${inp('iN','از کجا؟ مثلاً سپرده بانک')}</div>${dates()}${btn('addp','ثبت سود')}</div>`+(L.length?table('سال به سال',4,k=>(+k).toLocaleString('fa-IR',{useGrouping:false}))+table('ماه به ماه',7,k=>MN[+k.slice(5)-1]+' '+(+k.slice(0,4)).toLocaleString('fa-IR',{useGrouping:false}))+'<h3>ریز سودها</h3>'+L.map(x=>`<div class="c">${fd(x.d)} · ${esc2(x.n||'سود')}: <b>${fx(x.v)}</b> ${btn('del','حذف',x.id)}</div>`).join(''):'');
+  return `<div class="c">مجموع همه‌ی سودهای دریافتی: <b class="p">${fx(tot)}</b> تومان</div><div class="c">${inp('iP','مبلغ سود (تومان)')}<div class="g">${inp('iN','از کجا؟ مثلاً سپرده بانک')}</div><label>واریز به ${bankSel('iC')}</label>${dates()}${btn('addp','ثبت سود')}</div>`+(L.length?table('سال به سال',4,k=>(+k).toLocaleString('fa-IR',{useGrouping:false}))+table('ماه به ماه',7,k=>MN[+k.slice(5)-1]+' '+(+k.slice(0,4)).toLocaleString('fa-IR',{useGrouping:false}))+'<h3>ریز سودها</h3>'+L.map(x=>`<div class="c">${fd(x.d)} · ${esc2(x.n||'سود')}: <b>${fx(x.v)}</b>${x.card&&S.X[x.card]?' · کارت '+esc2(S.X[x.card].n):' · بدون کارت'} ${btn('del','حذف',x.id)}${!x.card&&banks().length?`<div class="g">${bankSel('k'+x.id)}${btn('topay','واریز به کارت',x.id)}</div>`:''}</div>`).join(''):'');
 }
 const esc2=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function draw(){
@@ -2317,8 +2347,9 @@ dlg.addEventListener('click',e=>{
   else if(a==='savenow'){const p=num(val('iP'));if(p<=0)return bad();S.set({...x,now:p});act=null}
   else if(a==='savesell'){const q=num(val('iQ')),p=num(val('iP'));if(q<=0||q>x.q||p<=0)return bad();if(date()<x.d)return alert('تاریخ فروش قبل از خرید است');
     if(q<x.q){S.set({...x,q:+(x.q-q).toFixed(6)});S.set({...x,id,q,sell:p,sd:date(),h:null})}else S.set({...x,sell:p,sd:date()});act=null}
-  else if(a==='addp'){const v=num(val('iP'));if(v<=0)return alert('مبلغ سود را بنویس');S.set({id,a:'me',k:'prf',v,n:val('iN').trim(),d:date()})}
-  else if(a==='del'){if(!confirm('حذف شود؟'))return;S.set({...x,del:1})}
+  else if(a==='addp'){const v=num(val('iP'));if(v<=0)return alert('مبلغ سود را بنویس');const c=val('iC'),nm=val('iN').trim(),d=date(),paid=c?pay(c,v,d,nm):{};if(!paid)return;S.set({id,a:'me',k:'prf',v,n:nm,d,...paid})}
+  else if(a==='topay'){const c=val('k'+x.id);if(!c)return alert('کارت را انتخاب کن');const paid=pay(c,x.v,x.d,x.n);if(!paid)return;S.set({...x,...paid})}
+  else if(a==='del'){if(!confirm(x.tx?'حذف شود؟ مبلغ از موجودی کارت هم کم می‌شود.':'حذف شود؟'))return;unpay(x);S.set({...x,del:1})}
   draw();
 });
 const open=document.createElement('button');open.id='invBtn';open.type='button';open.textContent='📈 سود و سرمایه‌گذاری';
