@@ -2262,28 +2262,36 @@ const fd=s=>{const [y,m,d]=s.split('/').map(Number);return d.toLocaleString('fa-
 const dlg=document.createElement('dialog');dlg.id='invD';document.body.append(dlg);
 let tab='inv',act=null;
 const opts=(a,s,f)=>a.map(v=>`<option value="${v}"${v===s?' selected':''}>${f(v)}</option>`).join('');
-const dates=()=>{const [y,m,d]=today(),r=(a,n)=>Array.from({length:n},(_,i)=>a+i),f=v=>v.toLocaleString('fa-IR',{useGrouping:false});
-  return `<div class="g3"><select id="iD">${opts(r(1,31),d,f)}</select><select id="iM">${opts(r(1,12),m,v=>MN[v-1])}</select><select id="iY">${opts(r(y-6,7),y,f)}</select></div>`};
+const dates=v0=>{const t0=today(),y=t0[0],[m,d]=v0?v0.split('/').map(Number).slice(1):t0.slice(1),ys=v0?+v0.slice(0,4):y,r=(a,n)=>Array.from({length:n},(_,i)=>a+i),f=v=>v.toLocaleString('fa-IR',{useGrouping:false});
+  return `<div class="g3"><select id="iD">${opts(r(1,31),d,f)}</select><select id="iM">${opts(r(1,12),m,v=>MN[v-1])}</select><select id="iY">${opts(r(y-6,7),ys,f)}</select></div>`};
 const val=id=>dlg.querySelector('#'+id).value;
 const date=()=>val('iY')+'/'+val('iM').padStart(2,'0')+'/'+val('iD').padStart(2,'0');
-const inp=(id,ph,v='')=>`<input id="${id}" placeholder="${ph}" value="${v}"${id==='iN'?'':' inputmode="decimal"'}>`;
+const inp=(id,ph,v='')=>`<input id="${id}" placeholder="${ph}" value="${v}"${id==='iN'||id==='eN'?'':' inputmode="decimal"'}>`;
 const btn=(a,t,id='',on)=>`<button type="button" data-iv="${a}" data-id="${id}"${on?' class="on"':''}>${t}</button>`;
 const gain=v=>`<b class="${v<0?'n':'p'}">${v<0?'زیان':'سود'} ${fx(Math.abs(v))} تومان</b>`;
 const pct=(a,b)=>' ('+((a/b-1)*100).toLocaleString('fa-IR',{maximumFractionDigits:1})+'٪)';
 function sum(rows,len){const o={};rows.forEach(r=>{const k=r.d.slice(0,len);o[k]=(o[k]||0)+r.v});return Object.entries(o).sort((a,b)=>b[0].localeCompare(a[0]))}
+const key=s=>String(s).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim().toLowerCase();
+const hist=x=>x.h||[{q:x.q,p:x.buy,d:x.d}];
+const join=(a,b)=>({...a,q:+(a.q+b.q).toFixed(6),buy:(a.q*a.buy+b.q*b.buy)/(a.q+b.q),d:a.d<b.d?a.d:b.d,h:[...hist(a),...hist(b)]});
+const same=n=>list('inv').find(x=>!x.sd&&key(x.n)===key(n));
+function editForm(x){return `<div class="c">نام${inp('eN','نام',esc2(x.n))}<div class="g"><label>مقدار${inp('iQ','مقدار',x.q)}</label><label>${x.sd?'قیمت خرید':'میانگین خرید'}${inp('iP','قیمت',+x.buy.toFixed(2))}</label></div>${x.sd?'<label>قیمت فروش'+inp('iS','قیمت فروش',x.sell)+'</label>':''}تاریخ خرید${dates(x.d)}${btn('saveedit','ذخیره تغییرات',x.id)}</div>`}
 function invHtml(){
   const L=list('inv'),open=L.filter(x=>!x.sd),sold=L.filter(x=>x.sd);
   const cost=open.reduce((s,x)=>s+x.q*x.buy,0),real=sold.reduce((s,x)=>s+x.q*(x.sell-x.buy),0);
-  let h=`<div class="c">سرمایه‌ی باز: <b>${fx(cost)}</b> تومان<br>نتیجه‌ی فروش‌ها: ${gain(real)}</div>`+btn('new','➕ خرید جدید');
+  const dup=open.length>new Set(open.map(x=>key(x.n))).size;
+  let h=(dup?btn('merge','🔗 یکی کردن موارد هم‌نام'):'')+`<div class="c">سرمایه‌ی باز: <b>${fx(cost)}</b> تومان<br>نتیجه‌ی فروش‌ها: ${gain(real)}</div>`+btn('new','➕ خرید جدید');
   if(act==='new')h+=`<div class="c">${inp('iN','چی خریدی؟ مثلاً دلار')}<div class="g">${inp('iQ','تعداد / مقدار')}${inp('iP','قیمت هر واحد (تومان)')}</div>تاریخ خرید${dates()}${btn('add','ثبت خرید')}</div>`;
   h+='<h3>دارایی‌های من</h3>'+(open.map(x=>{
-    let c=`<div class="c"><b>${esc2(x.n)}</b> · ${fq(x.q)} واحد<br><small>خرید ${fd(x.d)}، هر واحد ${fx(x.buy)}، جمع ${fx(x.q*x.buy)}</small><br>`;
+    let c=`<div class="c"><b>${esc2(x.n)}</b> · ${fq(x.q)} واحد<br><small>خرید ${fd(x.d)}، میانگین هر واحد ${fx(x.buy)}، جمع ${fx(x.q*x.buy)}</small><br>`;
+    if(x.h&&x.h.length>1)c+='<details><summary>تاریخچه‌ی خرید</summary><small>'+x.h.map(r=>`${fd(r.d)}: ${fq(r.q)} واحد × ${fx(r.p)}`).join('<br>')+'</small></details>';
     if(x.now)c+=`قیمت امروز ${fx(x.now)} ← ${gain(x.q*(x.now-x.buy))}${pct(x.now,x.buy)}<br>`;
-    c+=btn('now','قیمت امروز',x.id)+' '+btn('sell','فروش',x.id)+' '+btn('del','حذف',x.id);
+    c+=btn('now','قیمت امروز',x.id)+' '+btn('sell','فروش',x.id)+' '+btn('edit','✏️ ویرایش',x.id)+' '+btn('del','حذف',x.id);
+    if(act==='edit'+x.id)c+=editForm(x);
     if(act==='now'+x.id)c+=`<div class="g">${inp('iP','قیمت امروز هر واحد')}${btn('savenow','ذخیره',x.id)}</div>`;
     if(act==='sell'+x.id)c+=`<div class="g">${inp('iQ','مقدار فروش',x.q)}${inp('iP','قیمت فروش هر واحد')}</div>تاریخ فروش${dates()}${btn('savesell','ثبت فروش',x.id)}`;
     return c+'</div>'}).join('')||'<p>هنوز چیزی ثبت نشده.</p>');
-  if(sold.length)h+='<h3>فروخته‌شده‌ها</h3>'+sold.map(x=>`<div class="c"><b>${esc2(x.n)}</b> · ${fq(x.q)} واحد<br><small>خرید ${fd(x.d)}: ${fx(x.buy)} · فروش ${fd(x.sd)}: ${fx(x.sell)}</small><br>${gain(x.q*(x.sell-x.buy))}${pct(x.sell,x.buy)} ${btn('del','حذف',x.id)}</div>`).join('');
+  if(sold.length)h+='<h3>فروخته‌شده‌ها</h3>'+sold.map(x=>`<div class="c"><b>${esc2(x.n)}</b> · ${fq(x.q)} واحد<br><small>خرید ${fd(x.d)}: ${fx(x.buy)} · فروش ${fd(x.sd)}: ${fx(x.sell)}</small><br>${gain(x.q*(x.sell-x.buy))}${pct(x.sell,x.buy)} ${btn('edit','✏️ ویرایش',x.id)} ${btn('del','حذف',x.id)}${act==='edit'+x.id?editForm(x):''}</div>`).join('');
   return h;
 }
 function prfHtml(){
@@ -2301,11 +2309,14 @@ dlg.addEventListener('click',e=>{
   if(a==='close')return dlg.close();
   if(a.startsWith('t-')){tab=a.slice(2);act=null}
   else if(a==='new')act=act==='new'?null:'new';
-  else if(a==='now'||a==='sell')act=a+x.id;
-  else if(a==='add'){const n=val('iN').trim(),q=num(val('iQ')),p=num(val('iP'));if(!n||q<=0||p<=0)return bad();S.set({id,a:'me',k:'inv',n,q,buy:p,d:date()});act=null}
+  else if(a==='now'||a==='sell'||a==='edit')act=a+x.id;
+  else if(a==='add'){const n=val('iN').trim(),q=num(val('iQ')),p=num(val('iP'));if(!n||q<=0||p<=0)return bad();const nw={id,a:'me',k:'inv',n,q,buy:p,d:date()},old=same(n);S.set(old?join(old,nw):nw);act=null}
+  else if(a==='merge'){list('inv').filter(o=>!o.sd).forEach(o=>{const c=S.X[o.id],f=same(c.n);if(!c.del&&f&&f.id!==c.id){S.set(join(f,c));S.set({...c,del:1})}})}
+  else if(a==='saveedit'){const n=val('eN').trim(),q=num(val('iQ')),p=num(val('iP')),sp=x.sd?num(val('iS')):0;if(!n||q<=0||p<=0||(x.sd&&sp<=0))return bad();
+    const ch=q!==x.q||Math.abs(p-x.buy)>.01||date()!==x.d;S.set({...x,n,q,buy:p,d:date(),...(x.sd&&{sell:sp}),...(ch&&{h:null})});act=null}
   else if(a==='savenow'){const p=num(val('iP'));if(p<=0)return bad();S.set({...x,now:p});act=null}
   else if(a==='savesell'){const q=num(val('iQ')),p=num(val('iP'));if(q<=0||q>x.q||p<=0)return bad();if(date()<x.d)return alert('تاریخ فروش قبل از خرید است');
-    if(q<x.q){S.set({...x,q:+(x.q-q).toFixed(6)});S.set({...x,id,q,sell:p,sd:date()})}else S.set({...x,sell:p,sd:date()});act=null}
+    if(q<x.q){S.set({...x,q:+(x.q-q).toFixed(6)});S.set({...x,id,q,sell:p,sd:date(),h:null})}else S.set({...x,sell:p,sd:date()});act=null}
   else if(a==='addp'){const v=num(val('iP'));if(v<=0)return alert('مبلغ سود را بنویس');S.set({id,a:'me',k:'prf',v,n:val('iN').trim(),d:date()})}
   else if(a==='del'){if(!confirm('حذف شود؟'))return;S.set({...x,del:1})}
   draw();
